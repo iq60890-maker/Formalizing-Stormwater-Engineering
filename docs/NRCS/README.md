@@ -1,8 +1,8 @@
 # NRCS Curve Number method in plain English
 
 Lean files: `StormwaterLean/NRCS/Basic.lean` (Steps 1–4), `StormwaterLean/NRCS/Monotonicity.lean` (Step 5),
-`StormwaterLean/NRCS/TimeSeries.lean` (Step 6)
-Sources: TR-55 (1986) Chapter 2, Eqs. 2-1 to 2-4; NEH Part 630 Chapter 10.
+`StormwaterLean/NRCS/TimeSeries.lean` (Step 6), `StormwaterLean/NRCS/Lambda.lean` (Step 7)
+Sources: TR-55 (1986) Chapter 2, Eqs. 2-1 to 2-4; NEH Part 630 Chapter 10; for Step 7, Hawkins et al. (2002) and Woodward et al. (2003).
 
 **Units (provisional):** depths in inches, as in TR-55. The constants 1000 and 10 in
 `S = 1000/CN − 10` are inch-specific. Whether to add SI versions is still your decision.
@@ -262,6 +262,111 @@ In the example (CN 75, 5 in in 24 hours, hourly steps, a storm shaped like the N
 distribution), the incremental runoff adds up to 2.45 in, the same as a uniform 5 in storm, while
 the "each hour alone" shortcut gives only 0.45 in.
 
+## Step 7 — The initial abstraction ratio: λ = 0.20 versus λ = 0.05
+
+File `StormwaterLean/NRCS/Lambda.lean`. Sources: TR-55 (1986) Ch. 2 (λ = 0.20); NEH 630 Ch. 10
+(Iₐ = λS); Hawkins et al. (2002) and Woodward et al. (2003), "Runoff curve number method:
+examination of the initial abstraction ratio", who recommend λ = 0.05 and convert retentions
+with the fitted relation **S₀.₀₅ = 1.33 · S₀.₂₀^1.15** (S in inches).
+
+Sections 1–4 hold in any depth unit. Only the Hawkins fit (Section 5) is inch-specific, because
+1.33 and 1.15 were fitted in inches.
+
+**1. A smaller λ gives more runoff.**
+
+| Theorem | What it says | Why a hydrologist cares |
+|---|---|---|
+| `Ia_mono_lam` | λ₁ ≤ λ₂ ⇒ λ₁S ≤ λ₂S | A smaller ratio means a smaller initial abstraction |
+| `Q_anti_lam` | λ₁ ≤ λ₂ ⇒ Q(P, λ₂, S) ≤ Q(P, λ₁, S), for S ≥ 0 | Keeping S and switching to a smaller λ never lowers runoff |
+| `Q_strictAnti_lam` | …strictly, once P > λ₁S and S > 0 | Once runoff has started, the difference is real |
+| `Q_020_le_Q_005` | Q(P, 0.20, S) ≤ Q(P, 0.05, S) | So switching to λ = 0.05 **requires** a new S (or CN), or runoff goes up everywhere |
+
+**2. For one storm, exactly one equivalent retention.**
+
+| Theorem | What it says | Why a hydrologist cares |
+|---|---|---|
+| `Ia_lt_of_Q_pos` | Runoff > 0 ⇒ P > Iₐ | Small helper |
+| `Q_S_zero` | With S = 0, Q = P | A fully impervious surface sheds all its rain |
+| `Q_continuousOn_S` | For P > 0, Q changes continuously with S ≥ 0 | No jumps, so the intermediate value theorem applies |
+| `Q_le_of_S_large` | With S = P²/q, Q ≤ q (λ ≥ 0) | A big enough retention brings runoff below any target |
+| `S_exists_unique_of_Q` | For 0 < q ≤ P there is exactly one S ≥ 0 with Q(P, λ, S) = q | Back-calculating S from an observed storm's runoff has one answer |
+| `S_conversion_exists_unique` | For a storm with runoff under (λ₂, S₂) there is exactly one S₁ ≥ 0 with the same runoff under λ₁ | "The λ = 0.05 retention equivalent to this λ = 0.20 retention, for this storm" is well defined |
+| `S_conversion_exists_unique_005` | The same, for λ₂ = 0.20 and λ₁ = 0.05 | |
+
+**3. The equivalent retention always lies in a fixed band, but it depends on the storm.**
+
+| Theorem | What it says | Why a hydrologist cares |
+|---|---|---|
+| `lower_identity`, `lower_core` | (x + dS)²(x + S) − x²(x + (1+2d)S) = dS²((2+d)x + dS) > 0 | The algebra behind the lower edge |
+| `Q_lt_at_lower` | Under λ₁, the retention (1+λ₂)/(1+λ₁)·S gives **more** runoff than S under λ₂, in every storm from P = λ₂S on | The equivalent S must be larger than this |
+| `Q_gt_at_upper` | Under λ₁, the retention (λ₂/λ₁)·S has the same Iₐ as S under λ₂ and gives **less** runoff once runoff starts | The equivalent S must be smaller than this |
+| `S_conversion_bounds` | (1+λ₂)/(1+λ₁)·S₂ < S₁ < (λ₂/λ₁)·S₂ | The band, for any pair of ratios 0 < λ₁ < λ₂ |
+| `S_conversion_bounds_005` | **(8/7)·S₀.₂₀ < S₀.₀₅ < 4·S₀.₂₀**, for every storm with runoff | Any λ = 0.05 conversion that ever matches λ = 0.20 must stay in this band |
+
+Where the edges come from: near the threshold (P just above 0.2·S₀.₂₀) runoff is matched by
+matching Iₐ, which needs 0.05·S₀.₀₅ = 0.20·S₀.₂₀, so S₀.₀₅ → 4·S₀.₂₀. In very large storms
+runoff is matched by matching the total loss Iₐ + S (Step 5, `Q_asymptote`), which needs
+1.05·S₀.₀₅ = 1.20·S₀.₂₀, so S₀.₀₅ → (8/7)·S₀.₂₀. The equivalent retention slides between these
+two values as the storm grows. **No single conversion S₀.₀₅ = f(S₀.₂₀) can be exact for every
+storm.** Any published conversion, Hawkins' included, is a compromise over a range of storms.
+
+**4. A fixed conversion: always over, always under, or exactly one crossover storm.**
+
+Fix S under λ₂ and a converted S′ under λ₁. Write x = P − λ₂S, e = λ₂S − λ₁S′ (the difference in
+initial abstractions) and A = (1+λ₂)S − (1+λ₁)S′ (the difference in total losses).
+
+| Theorem | What it says | Why a hydrologist cares |
+|---|---|---|
+| `crossPoly` (definition) | g(x) = A·x² + e(e + 2S)·x + e²·S | The sign of this quadratic decides which λ gives more runoff |
+| `cross_identity` | (x+e)²(x+S) − x²(x+e+S′) = g(x) | The algebra |
+| `Q_diff_eq` | Q(P, λ₁, S′) − Q(P, λ₂, S) = g(x) / (positive) | Runoff difference in closed form |
+| `crossPoly_pos` | A ≥ 0 and e > 0 ⇒ g(x) > 0 for x ≥ 0 | |
+| `quadratic_pos_root` | A·x² + B·x + C with A < 0 and B, C > 0 has a positive root x₀ = (B + √(B² − 4AC))/(−2A) | The quadratic formula, checked |
+| `crossPoly_root` | A < 0 and e, S > 0 ⇒ g has a positive root | So the crossover storm exists |
+| `crossPoly_sign` | Then g > 0 before x₀ and g < 0 after it | Only one sign change |
+| `conversion_overpredicts` | If (1+λ₁)S′ ≤ (1+λ₂)S and λ₁S′ < λ₂S: λ₁ with S′ gives **more** runoff in every storm | |
+| `conversion_underpredicts` | If λ₁S′ ≥ λ₂S: λ₁ with S′ gives **less** runoff in every storm with runoff | |
+| `single_crossover` | If S′ is inside the band: there is one storm depth P₀ where the two agree; smaller storms get more runoff from λ₁, larger storms less | The error of a conversion changes sign exactly once |
+| `Q_diff_tendsto` | As P → ∞, the runoff difference tends to (1+λ₂)S − (1+λ₁)S′ | The size of the error in very large storms |
+
+**5. Hawkins' conversion S₀.₀₅ = 1.33 · S₀.₂₀^1.15.**
+
+| Theorem | What it says | Why a hydrologist cares |
+|---|---|---|
+| `hawkinsS` (definition) | 1.33 · S^1.15 | The published fit |
+| `hawkinsS_eq`, `hawkinsS_nonneg` | 1.33·S^1.15 = 1.33·S·S^0.15, and it is ≥ 0 | Helpers |
+| `rpow_015_pow_20` | (a^0.15)^20 = a³ | How Lean checks the decimal powers exactly: compare 20th powers, which are whole-number powers |
+| `rpow_015_lt_of_le`, `rpow_015_gt_of_ge`, `rpow_015_lt_three` | S ≤ 0.35 ⇒ S^0.15 < 800/931; S ≥ 0.4 ⇒ S^0.15 > 800/931; S ≤ 1000 ⇒ S^0.15 < 3 | The numerical facts, proved exactly, not by floating point |
+| `hawkins_below_band` | 0 < S ≤ 0.35 in ⇒ 1.33·S^1.15 < (8/7)·S | For very low retention the fit is **below** the band |
+| `hawkins_in_band` | 0.4 ≤ S ≤ 1000 in ⇒ (8/7)·S < 1.33·S^1.15 < 4·S | For ordinary watersheds the fit is inside the band |
+| `hawkins_overpredicts` | 0 < S ≤ 0.35 in: λ = 0.05 with Hawkins' S gives **more** runoff than λ = 0.20, in every storm from P = 0.2·S | |
+| `hawkins_single_crossover` | 0.4 ≤ S ≤ 1000 in: one crossover storm P₀; more runoff below it, less above it | |
+| `hawkins_large_storm_error` | As P → ∞ the runoff difference tends to 1.2·S − 1.05·(1.33·S^1.15) | E.g. about −1.0 in for CN 80 and −0.25 in for CN 90 |
+| `S_le_of_CN_ge_97`, `S_mem_of_CN` | CN ≥ 97 ⇒ S ≤ 0.35 in; 1 ≤ CN ≤ 96 ⇒ 0.4 ≤ S ≤ 1000 in | From S to CN |
+| `hawkins_overpredicts_CN` | **97 ≤ CN < 100**: Hawkins' conversion predicts more runoff than λ = 0.20 in **every** storm | |
+| `hawkins_single_crossover_CN` | **1 ≤ CN ≤ 96**: exactly one crossover storm; more runoff in smaller storms, less in larger | |
+
+What this means in practice. Hawkins' fit was made from rainfall–runoff data, not to reproduce the
+λ = 0.20 model, so differences from λ = 0.20 are expected and are not errors in themselves. The
+theorems say exactly what kind of differences they are. For the curve numbers used for most
+pervious land (CN ≤ 96), the converted method gives slightly more runoff in small storms and less
+in large storms. The switch happens at one storm depth (about 3.1 in for CN 70, 2.3 in for CN 80,
+1.7 in for CN 90; formula in `scripts/plots/nrcs.py`, `crossover_P`). For CN ≥ 97 (nearly
+impervious), the converted method gives more runoff in every storm. The threshold between the two
+regimes is at S ≈ 0.364 in (CN ≈ 96.5). Lean proves the two sides with clean bounds 96 and 97.
+
+How the band is proved, step by step:
+
+1. Q never increases with S (Step 5, `Q_anti_S`), and it decreases strictly once runoff starts.
+2. Upper edge: with S₁ = 4·S₂, both λ give the same Iₐ = 0.2·S₂, so both see the same effective
+   rainfall x. Then x²/(x + 4S₂) < x²/(x + S₂): the λ = 0.05 runoff is smaller.
+3. Lower edge: with S₁ = (8/7)·S₂, the λ = 0.05 effective rainfall is x + S₂/7. The identity in
+   `lower_identity` shows (x + S₂/7)²/(x + 9S₂/7) − x²/(x + S₂) has a positive numerator.
+4. So if S₁ matched the λ = 0.20 runoff and were outside the band, step 1 would make its runoff
+   strictly too large or too small. It must be inside.
+
+![λ = 0.20 versus λ = 0.05](figures/nrcs_lambda.png)
+
 ## Figures (Steps 1–4)
 
 Generated by `scripts/plots/nrcs.py` from the same formulas as the Lean definitions.
@@ -284,19 +389,7 @@ Lean code, is in [network.md](network.md) ([SVG](network.svg)).
 Step 5 closed the two gaps the setup session found: `Q_eq_of_proportionality` now links the
 derivation `runoff_of_proportionality` to the Step 2 `Q`, and `Ia_nonneg` has its docstring.
 
-## Planned: Step 7 (intermediate results)
-
-Names are provisional; each item will be proved as its own lemma so the network stays fine-grained.
-
-**Step 7: the initial abstraction ratio λ**
-
-| Planned lemma | Statement | Plain English |
-|---|---|---|
-| `Q_anti_lam` | `λ₁ ≤ λ₂ → Q P λ₂ S ≤ Q P λ₁ S` | A smaller Ia (λ = 0.05) gives more runoff for the same S |
-| `S_conversion_exists_unique` | for given `P`, `S₀.₂₀` there is exactly one `S₀.₀₅` with equal runoff | Matching λ = 0.05 to λ = 0.20 runoff is well defined |
-| `hawkins_fit_bounds` | bounds on the error of `S₀.₀₅ ≈ 1.33·S₀.₂₀^1.15` over a stated range | How good the published empirical conversion is |
-
-**Step 7b: open research question**
+## Planned: Step 7b (open research question)
 
 Is `Q(Σ wᵢ CNᵢ) ≤ Σ wᵢ Q(CNᵢ)` always (area-weighting CN underestimates runoff)? This would follow
 from convexity of `CN ↦ Q` (Jensen's inequality). Convexity is not obvious: `Q` decreases in `S`,
@@ -316,7 +409,6 @@ result.
 graph TD
   classDef done fill:#fde3d5,stroke:#f47230
   classDef plan fill:#ffffff,stroke:#999,stroke-dasharray:4 3
-  Q_anti_lam:::plan --> S_conversion_exists_unique:::plan --> hawkins_fit_bounds:::plan
   runoff_mono_CN:::done --> weighting_question:::plan
 ```
 Solid orange: proved. Dashed white: planned.
