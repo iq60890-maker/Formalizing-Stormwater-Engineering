@@ -1,7 +1,7 @@
 """Figures for the NRCS Curve Number module (docs/NRCS/figures/).
 
 Each function mirrors a Lean definition in StormwaterLean/NRCS/ (Basic.lean, and the
-derivative formula of Monotonicity.lean, the increments of TimeSeries.lean) and each
+derivative formula of Monotonicity.lean, the increments of TimeSeries.lean, the λ conversion of Lambda.lean) and each
 figure names the theorems it illustrates. Units: inches (TR-55).
 
 Usage:  python3 scripts/plots/nrcs.py [output_dir]
@@ -236,9 +236,93 @@ def fig_time_series(out):
     save(fig, out, "nrcs_time_series")
 
 
+# --- Step 7: λ = 0.20 versus λ = 0.05 ---------------------------------------------
+def hawkinsS(s):
+    """Hawkins et al. (2002) conversion S_0.05 = 1.33 S_0.20^1.15, inches (Lean: hawkinsS)."""
+    return 1.33 * s ** 1.15
+
+
+def S_equiv(P, lam, q):
+    """The unique S >= 0 with Q(P, lam, S) = q, for 0 < q <= P (Lean: S_exists_unique_of_Q).
+    Solves lam*u^2 + q(1 - lam)u - qP = 0 for u = P - lam*S, then S = (P - u)/lam."""
+    u = (-q * (1 - lam) + np.sqrt((q * (1 - lam)) ** 2 + 4 * lam * q * P)) / (2 * lam)
+    return (P - u) / lam
+
+
+def crossover_P(lam1, lam2, s, s1):
+    """Storm depth P0 where Q(P, lam1, s1) = Q(P, lam2, s), or None if the curves never cross
+    (Lean: single_crossover). P0 = lam2*s + x0, x0 the positive root of
+    A x^2 + e(e + 2s) x + e^2 s with A = (1+lam2)s - (1+lam1)s1 and e = lam2*s - lam1*s1."""
+    A, e = (1 + lam2) * s - (1 + lam1) * s1, lam2 * s - lam1 * s1
+    if A >= 0 or e <= 0:
+        return None
+    B, C = e * (e + 2 * s), e ** 2 * s
+    return lam2 * s + (B + np.sqrt(B ** 2 - 4 * A * C)) / (-2 * A)
+
+
+def fig_lambda(out):
+    fig, (a1, a2, a3) = plt.subplots(1, 3, figsize=(15, 4.4))
+    fig.subplots_adjust(wspace=0.32)
+    # (a) same S, two ratios
+    cn = 75
+    s = S(cn)
+    P = np.linspace(0, 8, 400)
+    a1.plot(P, Q(P, 0.20, s), color=SERIES[0], label="λ = 0.20, S")
+    a1.plot(P, Q(P, 0.05, s), color=SERIES[1], label="λ = 0.05, same S")
+    a1.plot(P, Q(P, 0.05, hawkinsS(s)), color=SERIES[1], ls=(0, (5, 3)), lw=1.5,
+            label="λ = 0.05, S = 1.33·S^1.15")
+    a1.set(xlabel="Rainfall P (in)", ylabel="Runoff Q (in)", xlim=(0, 8), ylim=(0, None),
+           title=f"Smaller λ, more runoff (CN {cn})")
+    a1.legend(loc="upper left", fontsize=8.5)
+    # (b) the exact equivalent retention, as a multiple of S_0.20, against storm size P/S_0.20
+    r = np.geomspace(0.2 + 1e-4, 200, 600)  # P / S_0.20; the ratio depends on P/S only
+    q = Q(r, 0.20, 1.0)
+    ratio = S_equiv(r, 0.05, q)
+    a2.axhspan(8 / 7, 4, color=SERIES[2], alpha=0.08, lw=0)
+    a2.axhline(4, color=TEXT_2, lw=1, ls=":")
+    a2.axhline(8 / 7, color=TEXT_2, lw=1, ls=":")
+    a2.text(190, 3.9, "4 (P just above Ia)", color=TEXT_2, fontsize=8.5, ha="right", va="top")
+    a2.text(190, 8 / 7 + 0.05, "8/7 (very large storms)", color=TEXT_2, fontsize=8.5,
+            ha="right", va="bottom")
+    a2.plot(r, ratio, color=SERIES[0], label="exact equivalent S₀.₀₅ / S₀.₂₀")
+    for i, c in enumerate((70, 80, 90, 98)):
+        h = hawkinsS(S(c)) / S(c)
+        a2.axhline(h, color=SERIES[3 + i], lw=1.3, ls=(0, (5, 3)),
+                   label=f"Hawkins 1.33·S^0.15, CN {c}: {h:.2f}")
+    a2.set_xscale("log")
+    a2.set(xlabel="Storm size P / S₀.₂₀ (log scale)", ylabel="S₀.₀₅ / S₀.₂₀", xlim=(0.2, 200),
+           ylim=(0.9, 4.3), title="Equivalent S: always 8/7 to 4 times S₀.₂₀")
+    a2.legend(loc="center right", fontsize=8.5)
+    # (c) runoff error of Hawkins' conversion, with the single crossover storm P0
+    P = np.linspace(0, 10, 600)
+    for i, c in enumerate((70, 80, 90, 98)):
+        s = S(c)
+        h = hawkinsS(s)
+        d = Q(P, 0.05, h) - Q(P, 0.20, s)
+        a3.plot(P, d, color=SERIES[3 + i], label=f"CN {c}")
+        a3.axhline(1.2 * s - 1.05 * h, color=SERIES[3 + i], lw=0.9, ls=":")
+        p0 = crossover_P(0.05, 0.20, s, h)
+        if p0 is not None and p0 < 10:
+            a3.plot([p0], [0], "o", ms=7, color=SERIES[3 + i], mec="white", mew=1.5, zorder=3)
+    a3.axhline(0, color=TEXT_2, lw=1)
+    a3.set(xlabel="Rainfall P (in)", ylabel="Q(λ = 0.05, Hawkins S) − Q(λ = 0.20, S) (in)",
+           xlim=(0, 10), ylim=(-1.1, 0.25), title="Hawkins' conversion: over, then under")
+    a3.legend(loc="lower left", fontsize=8.5)
+    fig.suptitle("Step 7: initial abstraction ratio λ = 0.20 versus λ = 0.05", x=0.01, y=1.04,
+                 ha="left", fontweight="bold")
+    caption(a1, "Lean: Q_anti_lam, Q_strictAnti_lam, Q_020_le_Q_005")
+    caption(a2, "Lean: S_conversion_exists_unique_005, S_conversion_bounds_005,\n"
+                "hawkins_in_band, hawkins_below_band")
+    caption(a3, "Dots: crossover storm. Dotted: large-storm limit.\n"
+                "Lean: hawkins_single_crossover_CN, hawkins_overpredicts_CN,\n"
+                "hawkins_large_storm_error")
+    save(fig, out, "nrcs_lambda")
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/NRCS/figures")
     for f in (fig_retention, fig_runoff_curves, fig_water_balance, fig_proportionality,
-              fig_marginal_rate, fig_large_storms, fig_runoff_vs_CN, fig_time_series):
+              fig_marginal_rate, fig_large_storms, fig_runoff_vs_CN, fig_time_series,
+              fig_lambda):
         f(out)
     print(f"Wrote NRCS figures to {out}")

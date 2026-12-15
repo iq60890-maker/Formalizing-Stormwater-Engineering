@@ -21,8 +21,8 @@ Status key: ✅ done · 🔜 next · ⬜ planned · ❓ open research question
 | 3 | Water balance `P = Ia + F + Q`; `F = Pe·S/(Pe+S)`; `0 ≤ F < S`; `Q < Pe`; `Q ≤ P` | ✅ |
 | 4 | Derivation of `Q` from Mockus' proportionality hypothesis, and its converse | ✅ |
 | 5 | Monotonicity: `Q` non-decreasing in `P` and in `CN`; `0 < dQ/dP < 1`; limits `F → S`, `Q/P → 1` as `P → ∞` | ✅ |
-| 6 | Storm time series: `Σ ΔQᵢ = Q_total` (telescoping); `ΔQᵢ ≥ 0` for non-decreasing cumulative `P` | 🔜 |
-| 7 | `λ = 0.20` vs `0.05`: comparison and the Hawkins/Woodward CN conversion | ⬜ |
+| 6 | Storm time series: `Σ ΔQᵢ = Q_total` (telescoping); `ΔQᵢ ≥ 0` for non-decreasing cumulative `P` | ✅ |
+| 7 | `λ = 0.20` vs `0.05`: smaller λ gives more runoff; unique equivalent `S`, always in `(8/7·S, 4·S)`; Hawkins/Woodward `1.33·S^1.15` crosses `λ = 0.20` runoff once for CN ≤ 96 and overpredicts for CN ≥ 97 | 🔜 (awaiting review) |
 | 7b | Area-weighted CN vs area-weighted runoff: does weighting CN first always underestimate? Prove or find a counterexample | ❓ |
 
 ## 2. Time of concentration (TR-55 Ch. 3)
