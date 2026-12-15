@@ -3,6 +3,7 @@ import StormwaterLean.NRCS.Basic
 import StormwaterLean.NRCS.Monotonicity
 import StormwaterLean.NRCS.TimeSeries
 import StormwaterLean.NRCS.Lambda
+import StormwaterLean.NRCS.Composite
 import StormwaterLean.TimeOfConcentration.Basic
 import StormwaterLean.UnitHydrograph.Basic
 import StormwaterLean.StageStorage.Basic

@@ -1,7 +1,7 @@
 """Figures for the NRCS Curve Number module (docs/NRCS/figures/).
 
 Each function mirrors a Lean definition in StormwaterLean/NRCS/ (Basic.lean, and the
-derivative formula of Monotonicity.lean, the increments of TimeSeries.lean, the λ conversion of Lambda.lean) and each
+derivative formula of Monotonicity.lean, the increments of TimeSeries.lean, the λ conversion of Lambda.lean, the composite CN of Composite.lean) and each
 figure names the theorems it illustrates. Units: inches (TR-55).
 
 Usage:  python3 scripts/plots/nrcs.py [output_dir]
@@ -326,10 +326,158 @@ def fig_lambda_hawkins_error(out):
     save(fig, out, "nrcs_lambda_hawkins_error")
 
 
+# --- Step 7b: composite (area-weighted) CN versus area-weighted runoff -----------
+PAIRS = [(40, 100), (60, 98), (30, 90), (70, 85)]   # equal-area sub-area pairs
+
+
+def runoff(P, CN, lam):
+    """Lean: runoff P CN lam = Q P lam (S CN)."""
+    return Q(P, lam, S(CN))
+
+
+def composite_bias(P, cn1, cn2, lam=0.2, w=0.5):
+    """Composite-CN runoff minus area-weighted runoff (negative: composite underestimates)."""
+    return runoff(P, w * cn1 + (1 - w) * cn2, lam) - (w * runoff(P, cn1, lam)
+                                                       + (1 - w) * runoff(P, cn2, lam))
+
+
+def storm_bound(lam):
+    """Sharp storm bound 10/(1 + λ) inches (Lean: cond_at_100_iff)."""
+    return 10.0 / (1.0 + lam)
+
+
+def flip_storm(cn1, cn2, lam=0.2, w=0.5):
+    """Storm depth where the composite-CN error changes sign (bisection above the bound)."""
+    lo, hi = storm_bound(lam), 200.0
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        if composite_bias(mid, cn1, cn2, lam, w) > 0:
+            hi = mid
+        else:
+            lo = mid
+    return 0.5 * (lo + hi)
+
+
+def fig_composite_bias(out):
+    P = np.linspace(0.05, 20, 1200)
+    pb = storm_bound(0.2)
+    fig, ax = plt.subplots(figsize=(6.6, 4.3))
+    ax.axhline(0, color=TEXT_2, lw=0.8)
+    ax.axvspan(0, pb, color=SERIES[0], alpha=0.06, lw=0)
+    ax.axvline(pb, color=TEXT_2, ls="--", lw=1)
+    ax.text(pb - 0.25, 0.55, "every watershed:\ncomposite CN ≤ weighted Q", ha="right",
+            va="top", fontsize=8.5, color=TEXT_2)
+    ax.text(pb + 0.25, -1.35, f"P = 10/(1 + λ) = {pb:.2f} in", ha="left", fontsize=8.5,
+            color=TEXT_2)
+    for i, (a, b) in enumerate(PAIRS):
+        d = composite_bias(P, a, b)
+        ax.plot(P, d, color=SERIES[i], label=f"CN {a} + CN {b}")
+    ax.set(xlabel="Storm rainfall P (in)", xlim=(0, 20.5), ylim=(-1.5, 1.5),
+           ylabel="Composite-CN runoff − area-weighted runoff (in)",
+           title="Step 7b: composite CN under- then overestimates")
+    ax.legend(loc="lower left", fontsize=8.5, title="half and half, λ = 0.20",
+              title_fontsize=8.5)
+    caption(ax, "Below 0: composite CN gives less runoff. As P → ∞ each curve levels off at (1 + λ)(mean S − S(mean CN)) > 0.\n"
+                "Lean: composite_CN_le, composite_CN_counterexample, composite_bias_tendsto, "
+                "composite_CN_gt_large_storm")
+    save(fig, out, "nrcs_composite_bias")
+
+
+def fig_composite_relative(out):
+    P = np.linspace(0.5, 20, 1200)
+    pb = storm_bound(0.2)
+    fig, ax = plt.subplots(figsize=(6.6, 4.3))
+    ax.axhline(0, color=TEXT_2, lw=0.8)
+    ax.axvline(pb, color=TEXT_2, ls="--", lw=1)
+    for i, (a, b) in enumerate(PAIRS):
+        w = 0.5 * (runoff(P, a, 0.2) + runoff(P, b, 0.2))
+        d = composite_bias(P, a, b)
+        rel = np.where(w > 1e-9, 100 * d / np.maximum(w, 1e-9), np.nan)
+        ax.plot(P, rel, color=SERIES[i], label=f"CN {a} + CN {b}")
+    ax.text(pb + 0.25, -95, f"{pb:.2f} in", fontsize=8.5, color=TEXT_2)
+    ax.set(xlabel="Storm rainfall P (in)", ylabel="Relative error of composite CN (%)",
+           xlim=(0, 20), ylim=(-100, 12),
+           title="Step 7b: the underestimate is largest in small storms")
+    ax.legend(loc="lower right", fontsize=8.5, title="half and half, λ = 0.20",
+              title_fontsize=8.5)
+    caption(ax, "Error = (composite − weighted) / weighted. Lean: composite_CN_le, "
+                "composite_CN_counterexample_12")
+    save(fig, out, "nrcs_composite_relative")
+
+
+def fig_composite_regions(out):
+    cn = np.linspace(30, 100, 500)
+    P = np.linspace(0.02, 20, 500)
+    CNg, Pg = np.meshgrid(cn, P)
+    fig, ax = plt.subplots(figsize=(6.6, 4.4))
+    lam = 0.2
+    s = S(CNg)
+    crit = lam**2 * (Pg + (1 - lam) * s) ** 3 - Pg**2 * (Pg - 10 * (1 - lam))
+    norun = Pg <= lam * s
+    zone = np.where(norun, 0, np.where(crit >= 0, 1, 2))
+    from matplotlib.colors import ListedColormap
+    cmap = ListedColormap(["#f2f2f2", "#d6e7fa", "#fde0cf"])
+    ax.pcolormesh(cn, P, zone, cmap=cmap, vmin=-0.5, vmax=2.5, shading="auto", rasterized=True)
+    for k, (lm, ls) in enumerate([(0.2, "-"), (0.05, "--")]):
+        sk = S(cn)
+        # boundary: P where λ²(P + (1−λ)S)³ = P²(P − 10(1−λ)), solved by bisection per CN
+        pb = []
+        for sv in sk:
+            lo, hi = 10 * (1 - lm), 200.0
+            f = lambda p: lm**2 * (p + (1 - lm) * sv) ** 3 - p**2 * (p - 10 * (1 - lm))
+            for _ in range(80):
+                mid = 0.5 * (lo + hi)
+                lo, hi = (mid, hi) if f(mid) >= 0 else (lo, mid)
+            pb.append(lo)
+        ax.plot(cn, pb, color=SERIES[0] if k == 0 else SERIES[6], ls=ls,
+                label=f"curvature changes sign, λ = {lm:.2f}")
+        ax.axhline(storm_bound(lm), color=TEXT_2, lw=0.8, ls=":")
+        ax.text(99.5, storm_bound(lm) + (0.25 if k == 1 else -0.25),
+                f"λ = {lm:.2f}: 10/(1 + λ) = {storm_bound(lm):.2f} in", fontsize=8,
+                color=TEXT_2, ha="right", va="bottom" if k == 1 else "top")
+    ax.plot(cn, 0.2 * S(cn), color=TEXT_2, lw=1)
+    ax.text(33, 1.2, "no runoff (P ≤ Ia)", fontsize=9, color=TEXT_2)
+    ax.text(62, 4.5, "runoff convex in CN\n(bends up)", fontsize=9, color="#1c5fa8")
+    ax.text(65, 16, "runoff concave in CN\n(bends down)", fontsize=9,
+            color="#b6531c")
+    ax.set(xlabel="Curve number CN", ylabel="Storm rainfall P (in)", xlim=(30, 100), ylim=(0, 20),
+           title="Step 7b: where runoff bends up or down in CN")
+    ax.grid(False)
+    ax.legend(loc="upper left", fontsize=8.5)
+    caption(ax, "Shading for λ = 0.20. Boundary: λ²(P + (1 − λ)S)³ = P²(P − 10(1 − λ)).\n"
+                "Lean: rCN''_nonneg, rCN''_neg, cond_mono, cond_at_100_iff, runoff_convexOn_CN, "
+                "runoff_strictConcaveOn_CN")
+    save(fig, out, "nrcs_composite_regions")
+
+
+def fig_composite_flip(out):
+    lo_cn = np.arange(30, 100, 1.0)
+    fig, ax = plt.subplots(figsize=(6.6, 4.3))
+    for i, hi_cn in enumerate([100, 98, 90, 80]):
+        xs = lo_cn[lo_cn < hi_cn]
+        ax.plot(xs, [flip_storm(x, hi_cn) for x in xs], color=SERIES[i],
+                label=f"other half CN {hi_cn}")
+    pb = storm_bound(0.2)
+    ax.axhline(pb, color=TEXT_2, ls="--", lw=1)
+    ax.text(31, pb - 0.35, f"sharp bound 10/(1 + λ) = {pb:.2f} in", fontsize=8.5,
+            color=TEXT_2, va="top")
+    ax.set(xlabel="Curve number of the first half", ylabel="Storm where the error flips (in)",
+           xlim=(30, 100), ylim=(7, 12),
+           title="Step 7b: each pair flips once, never below 8.33 in")
+    ax.legend(loc="upper right", fontsize=8.5, title="half and half, λ = 0.20",
+              title_fontsize=8.5)
+    caption(ax, "Below the curve the composite CN underestimates, above it it overestimates "
+                "(numerical).\nLean: composite_CN_le_two, composite_CN_gt_exists, "
+                "composite_CN_gt_large_storm")
+    save(fig, out, "nrcs_composite_flip")
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/NRCS/figures")
     for f in (fig_retention, fig_runoff_curves, fig_water_balance, fig_proportionality,
               fig_marginal_rate, fig_large_storms, fig_runoff_vs_CN, fig_time_series,
-              fig_lambda_runoff, fig_lambda_equivalent_S, fig_lambda_hawkins_error):
+              fig_lambda_runoff, fig_lambda_equivalent_S, fig_lambda_hawkins_error,
+              fig_composite_bias, fig_composite_relative, fig_composite_regions,
+              fig_composite_flip):
         f(out)
     print(f"Wrote NRCS figures to {out}")
