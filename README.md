@@ -20,7 +20,7 @@ Every theorem comes with a plain-English explanation written for hydrologists, a
 
 | Module | Lean folder | Status |
 |---|---|---|
-| NRCS Curve Number runoff | `StormwaterLean/NRCS` | Steps 1–5 proved (Step 5 awaiting review); Steps 6–7 next |
+| NRCS Curve Number runoff | `StormwaterLean/NRCS` | Steps 1–5 proved; Steps 6–7 next |
 | Time of concentration | `StormwaterLean/TimeOfConcentration` | planned |
 | Unit hydrograph | `StormwaterLean/UnitHydrograph` | planned |
 | Stage–storage | `StormwaterLean/StageStorage` | planned |
