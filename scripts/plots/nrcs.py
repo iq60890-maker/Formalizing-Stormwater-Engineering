@@ -1,7 +1,7 @@
 """Figures for the NRCS Curve Number module (docs/NRCS/figures/).
 
 Each function mirrors a Lean definition in StormwaterLean/NRCS/ (Basic.lean, and the
-derivative formula of Monotonicity.lean) and each
+derivative formula of Monotonicity.lean, the increments of TimeSeries.lean) and each
 figure names the theorems it illustrates. Units: inches (TR-55).
 
 Usage:  python3 scripts/plots/nrcs.py [output_dir]
@@ -169,9 +169,76 @@ def fig_runoff_vs_CN(out):
     save(fig, out, "nrcs_Q_vs_CN")
 
 
+# --- Step 6: storm time series --------------------------------------------------
+# Cumulative-rainfall fractions of a 24-hour storm shaped like the NRCS Type II distribution
+# (selected ordinates of TR-55 Table B-2), interpolated to hourly steps.
+TYPE_II_HOURS = [0, 2, 4, 6, 8, 10, 11, 11.5, 11.75, 12, 12.5, 13, 14, 16, 20, 24]
+TYPE_II_FRAC = [0, .022, .048, .080, .120, .181, .235, .283, .357, .663, .735, .772, .820, .880,
+                .952, 1.0]
+
+
+def incQ(Pcum, lam, s):
+    """Lean: incQ. Runoff in each step from cumulative rainfall: Q(P[i+1]) - Q(P[i])."""
+    return np.diff(Q(Pcum, lam, s))
+
+
+def fig_time_series(out):
+    cn, lam, total = 75, 0.2, 5.0
+    s = S(cn)
+    ia = Ia(lam, s)
+    t = np.arange(0, 25)
+    P = total * np.interp(t, TYPE_II_HOURS, TYPE_II_FRAC)
+    P_unif = total * t / 24.0
+    dP, dQ = np.diff(P), incQ(P, lam, s)
+    fig, (a1, a2, a3) = plt.subplots(1, 3, figsize=(13.2, 4.2),
+                                     gridspec_kw=dict(width_ratios=[1.25, 1.25, 0.7]))
+    # (a) each hour: rain, and the part of it that runs off
+    mid = t[:-1] + 0.5
+    a1.bar(mid, dP, width=0.86, color=SERIES[0], alpha=0.35, label="Rain in the hour, ΔP")
+    a1.bar(mid, dQ, width=0.86, color=SERIES[0], label="Runoff in the hour, ΔQ")
+    a1.set(xlabel="Time (h)", ylabel="Depth per hour (in)", xlim=(0, 24),
+           title="Each hour: 0 ≤ ΔQ ≤ ΔP")
+    a1.set_xticks(range(0, 25, 4))
+    a1.legend(loc="upper right")
+    # (b) cumulative: the increments add up to Q(P(t)); timing does not change the total
+    a2.axhline(ia, color=TEXT_2, lw=1, ls=":")
+    a2.text(23.8, ia + 0.06, f"Ia = {ia:.2f} in", color=TEXT_2, fontsize=9, va="bottom",
+            ha="right")
+    a2.plot(t, P, color=SERIES[0], label="Rainfall P(t), Type II shape")
+    a2.plot(t, np.concatenate([[0], np.cumsum(dQ)]), color=SERIES[1],
+            label="Runoff Σ ΔQ (Type II shape)")
+    a2.plot(t, Q(P, lam, s), "o", ms=8, color=SERIES[1], mec="white", mew=2, zorder=3,
+            label="Q(P(t)) from the TR-55 equation")
+    a2.plot(t, P_unif, color=SERIES[0], ls=(0, (5, 3)), lw=1.5, label="Rainfall, uniform")
+    a2.plot(t, np.concatenate([[0], np.cumsum(incQ(P_unif, lam, s))]), color=SERIES[1],
+            ls=(0, (5, 3)), lw=1.5, label="Runoff, uniform")
+    a2.annotate(f"same total runoff\n{Q(total, lam, s):.2f} in", (24, Q(total, lam, s)),
+                (23.6, 6.0), color=TEXT_2, fontsize=9, ha="right", va="bottom",
+                arrowprops=dict(arrowstyle="-", color=TEXT_2, lw=0.8))
+    a2.set(xlabel="Time (h)", ylabel="Cumulative depth (in)", xlim=(0, 24.5), ylim=(0, 7.6),
+           title="Increments add up to Q(P)")
+    a2.set_xticks(range(0, 25, 4))
+    a2.legend(loc="upper left", fontsize=8)
+    # (c) treating each hour as its own storm
+    correct = dQ.sum()
+    shortcut = Q(dP, lam, s).sum()
+    a3.bar([0, 1], [correct, shortcut], width=0.6, color=[SERIES[1], SERIES[0]])
+    for x, v in ((0, correct), (1, shortcut)):
+        a3.text(x, v + 0.05, f"{v:.2f} in", ha="center", va="bottom", fontsize=10)
+    a3.set_xticks([0, 1], ["Σ ΔQ\n(cumulative P)", "Σ Q(ΔP)\n(each hour alone)"])
+    a3.set(ylabel="Total runoff (in)", ylim=(0, correct * 1.25), title="Shortcut underestimates")
+    fig.suptitle(f"Step 6: runoff from a storm time series (CN {cn}, λ = {lam:.2f}, "
+                 f"P = {total:.0f} in in 24 h)", x=0.01, y=1.04, ha="left", fontweight="bold")
+    caption(a1, "Lean: incQ_nonneg_of_monotone, incQ_le_incP, incQ_eq_zero_of_le,\n"
+                "incQ_pos, inc_water_balance")
+    caption(a2, "Lean: sum_incQ, sum_incQ_eq_Q, sum_incQ_of_dry,\ntotal_runoff_indep")
+    caption(a3, "Lean: Q_superadditive,\nsum_Q_incP_le_sum_incQ")
+    save(fig, out, "nrcs_time_series")
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/NRCS/figures")
     for f in (fig_retention, fig_runoff_curves, fig_water_balance, fig_proportionality,
-              fig_marginal_rate, fig_large_storms, fig_runoff_vs_CN):
+              fig_marginal_rate, fig_large_storms, fig_runoff_vs_CN, fig_time_series):
         f(out)
     print(f"Wrote NRCS figures to {out}")

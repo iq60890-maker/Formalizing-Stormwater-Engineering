@@ -1,6 +1,7 @@
 # NRCS Curve Number method in plain English
 
-Lean files: `StormwaterLean/NRCS/Basic.lean` (Steps 1–4), `StormwaterLean/NRCS/Monotonicity.lean` (Step 5)
+Lean files: `StormwaterLean/NRCS/Basic.lean` (Steps 1–4), `StormwaterLean/NRCS/Monotonicity.lean` (Step 5),
+`StormwaterLean/NRCS/TimeSeries.lean` (Step 6)
 Sources: TR-55 (1986) Chapter 2, Eqs. 2-1 to 2-4; NEH Part 630 Chapter 10.
 
 **Units (provisional):** depths in inches, as in TR-55. The constants 1000 and 10 in
@@ -162,6 +163,105 @@ later step.
 
 ![Very large storms](figures/nrcs_large_storms.png)
 
+## Step 6 — Runoff from a storm time series
+
+File `StormwaterLean/NRCS/TimeSeries.lean`. Sources: NEH 630 Ch. 10 and Ch. 16 (rainfall excess
+for each time increment of a design storm), as computed by TR-20.
+
+A storm is given as **cumulative** rainfall P₀, P₁, …, Pₙ at the ends of n time steps (the mass
+curve; for a design storm, the NRCS Type I/IA/II/III distribution times the 24-hour depth). The
+NRCS method applies the runoff equation to cumulative rainfall and takes differences:
+
+ΔQᵢ = Q(Pᵢ₊₁) − Q(Pᵢ),
+
+never the runoff equation applied to the rain of each step on its own. These increments are what
+the unit hydrograph (a later module) turns into a flow hydrograph. Nothing in this step is
+inch-specific.
+
+**Definitions.**
+
+| Lean name | Meaning |
+|---|---|
+| `incP` | Rain that fell during the step, ΔPᵢ = Pᵢ₊₁ − Pᵢ |
+| `incQ` | Runoff produced during the step, ΔQᵢ = Q(Pᵢ₊₁) − Q(Pᵢ) |
+| `incF` | Retention gained during the step, ΔFᵢ = F(Pᵢ₊₁) − F(Pᵢ) |
+
+**The increments add up.**
+
+| Theorem | What it says | Why a hydrologist cares |
+|---|---|---|
+| `sum_inc` | For any quantity f of cumulative rain: Σ (f(Pᵢ₊₁) − f(Pᵢ)) = f(Pₙ) − f(P₀) | The general telescoping fact; the next three are instances |
+| `sum_incP` | Σ ΔPᵢ = Pₙ − P₀ | The hyetograph adds up to the mass curve |
+| `sum_incQ` | Σ ΔQᵢ = Q(Pₙ) − Q(P₀) | Step-by-step runoff adds up to the cumulative runoff, at every time n, not only at the end |
+| `sum_incF` | Σ ΔFᵢ = F(Pₙ) − F(P₀) | The same for retention |
+| `sum_incQ_eq_Q` | If P₀ ≤ Iₐ: Σ ΔQᵢ = Q(Pₙ) | The incremental method reproduces the TR-55 runoff depth exactly |
+| `sum_incQ_of_dry` | If P₀ = 0 (and λ, S ≥ 0): Σ ΔQᵢ = Q(Pₙ) | The usual case: a storm that starts dry |
+
+**Signs of the increments.**
+
+| Theorem | What it says | Why a hydrologist cares |
+|---|---|---|
+| `incQ_nonneg` | If Pᵢ ≤ Pᵢ₊₁ then ΔQᵢ ≥ 0 (uses `Q_mono_P`) | No negative runoff increments |
+| `incQ_nonneg_of_monotone` | For a mass curve (never decreasing), every ΔQᵢ ≥ 0 | The same for a whole storm |
+| `cumQ_monotone` | For a mass curve, cumulative runoff never decreases | The runoff mass curve is a valid mass curve too |
+| `incQ_eq_zero_of_le` | A step that ends with Pᵢ₊₁ ≤ Iₐ produces no runoff | Early rain only fills the initial abstraction |
+| `incQ_pos` | If rain falls in a step and Pᵢ₊₁ > Iₐ, then ΔQᵢ > 0 | After the threshold, every step with rain produces runoff |
+
+**Water balance in every step.**
+
+| Theorem | What it says | Why a hydrologist cares |
+|---|---|---|
+| `inc_water_balance` | ΔPᵢ = ΔFᵢ + ΔQᵢ | No water is created or lost in any time step |
+| `sum_water_balance` | Σ ΔPᵢ = Σ ΔFᵢ + Σ ΔQᵢ | The same over any stretch of the storm |
+| `incF_nonneg` | If Pᵢ ≤ Pᵢ₊₁ then ΔFᵢ ≥ 0 (uses `F_mono_P`) | Retention never gives water back |
+| `incQ_le_incP` | If Pᵢ ≤ Pᵢ₊₁ then ΔQᵢ ≤ ΔPᵢ | No time step yields more runoff than the rain that fell in it |
+| `sum_incQ_le_sum_incP` | For a mass curve: Σ ΔQᵢ ≤ Σ ΔPᵢ | The same over any stretch of the storm |
+
+The planned statement was ΔPᵢ = ΔIₐᵢ + ΔFᵢ + ΔQᵢ. With the current definitions Iₐ = λS is a
+fixed depth, so ΔIₐᵢ = 0 and it drops out. Before rain reaches Iₐ, the rain of a step is booked
+as ΔF (this is the "F is negative before Iₐ" convention noted in Step 5). If you later choose to
+redefine F as 0 before Iₐ, with actual initial abstraction min(P, Iₐ), the balance becomes
+ΔPᵢ = ΔIₐᵢ + ΔFᵢ + ΔQᵢ with a non-zero ΔIₐ in the early steps. The theorems above about Q do not
+change either way.
+
+**Timing and the "separate storms" shortcut.** These two go slightly beyond the plan; they came
+out of the same algebra and answer questions engineers ask.
+
+| Theorem | What it says | Why a hydrologist cares |
+|---|---|---|
+| `total_runoff_indep` | Two storms that start below Iₐ and end with the same total rain give the same total runoff, whatever the timing or number of steps | The CN method ignores rainfall intensity: a known limitation, now a theorem. Timing only shapes the hydrograph |
+| `superadd_identity` | (x+y)²(x+S)(y+S) − (x²(y+S) + y²(x+S))(x+y+S) = xyS(x+y+2S) | The algebra behind the next lemma |
+| `sq_div_add_superadditive` | x²/(x+S) + y²/(y+S) ≤ (x+y)²/(x+y+S) for x, y, S ≥ 0 | The runoff curve is superadditive |
+| `excess_superadditive` | max(a−Iₐ, 0) + max(b−Iₐ, 0) ≤ max(a+b−Iₐ, 0) | Splitting a storm makes you pay the initial abstraction twice |
+| `Q_eq_max` | Q = x²/(x+S) with x = max(P − Iₐ, 0), for every P | One formula for both branches of the runoff equation |
+| `Q_superadditive` | Q(a) + Q(b) ≤ Q(a + b) for a, b ≥ 0 (λ, S ≥ 0) | Two separate storms never give more runoff than the same rain as one storm |
+| `sum_Q_incP_le` | For a mass curve: Σ Q(ΔPᵢ) ≤ Q(Pₙ − P₀) | Applying the runoff equation to each step's own rain underestimates runoff |
+| `sum_Q_incP_le_sum_incQ` | For a storm that starts dry: Σ Q(ΔPᵢ) ≤ Σ ΔQᵢ | …compared with the correct NRCS incremental method |
+
+How the telescoping proof works, step by step:
+
+1. ΔQ₀ + ΔQ₁ + … + ΔQₙ₋₁ = (Q(P₁) − Q(P₀)) + (Q(P₂) − Q(P₁)) + … + (Q(Pₙ) − Q(Pₙ₋₁)).
+2. Every middle term appears once with + and once with −, so only Q(Pₙ) − Q(P₀) is left.
+3. If P₀ ≤ Iₐ, then Q(P₀) = 0 (Step 2), so the sum is Q(Pₙ).
+4. Each ΔQᵢ ≥ 0 because Q never decreases with P (Step 5, `Q_mono_P`) and Pᵢ ≤ Pᵢ₊₁.
+5. The water balance P = Iₐ + F + Q holds at both ends of each step; subtracting the two gives
+   ΔP = ΔF + ΔQ. Since F never decreases with P (Step 5, `F_mono_P`), ΔF ≥ 0, so ΔQ ≤ ΔP.
+
+How the "separate storms" proof works:
+
+1. With x = max(a − Iₐ, 0) and y = max(b − Iₐ, 0), Q(a) = x²/(x+S) and Q(b) = y²/(y+S).
+2. The identity above shows x²/(x+S) + y²/(y+S) ≤ (x+y)²/(x+y+S): the difference is
+   xyS(x+y+2S) divided by positive terms.
+3. Because Iₐ ≥ 0 is paid once for a + b but twice for a and b separately, x + y ≤ max(a+b−Iₐ, 0).
+4. The runoff curve increases (Step 5), so (x+y)²/(x+y+S) ≤ Q(a + b).
+5. By induction over the time steps, Σ Q(ΔPᵢ) ≤ Q(Pₙ − P₀).
+
+![Storm time series](figures/nrcs_time_series.png)
+
+In the example (CN 75, 5 in in 24 hours, hourly steps, a storm shaped like the NRCS Type II
+distribution), the incremental runoff adds up to 2.45 in, the same as a uniform 5 in storm, while
+the "each hour alone" shortcut gives only 0.45 in.
+
 ## Figures (Steps 1–4)
 
 Generated by `scripts/plots/nrcs.py` from the same formulas as the Lean definitions.
@@ -184,18 +284,9 @@ Lean code, is in [network.md](network.md) ([SVG](network.svg)).
 Step 5 closed the two gaps the setup session found: `Q_eq_of_proportionality` now links the
 derivation `runoff_of_proportionality` to the Step 2 `Q`, and `Ia_nonneg` has its docstring.
 
-## Planned: Steps 6–7 (intermediate results)
+## Planned: Step 7 (intermediate results)
 
 Names are provisional; each item will be proved as its own lemma so the network stays fine-grained.
-
-**Step 6: storm time series**
-
-| Planned lemma | Statement | Plain English |
-|---|---|---|
-| `incQ` (def) | `ΔQᵢ = Q(Pᵢ) − Q(Pᵢ₋₁)` from cumulative rainfall `Pᵢ` | Runoff produced in time step i |
-| `sum_incQ` | `Σ ΔQᵢ = Q(Pₙ) − Q(P₀)` (telescoping) | Step-by-step runoff adds up to the storm total |
-| `incQ_nonneg` | `Pᵢ₋₁ ≤ Pᵢ → 0 ≤ ΔQᵢ` (uses `Q_mono_P`) | No negative runoff increments |
-| `inc_water_balance` | `ΔPᵢ = ΔIaᵢ + ΔFᵢ + ΔQᵢ` | Water balance holds in every time step |
 
 **Step 7: the initial abstraction ratio λ**
 
@@ -225,9 +316,6 @@ result.
 graph TD
   classDef done fill:#fde3d5,stroke:#f47230
   classDef plan fill:#ffffff,stroke:#999,stroke-dasharray:4 3
-  Q_mono_P:::done --> incQ_nonneg:::plan
-  sum_incQ:::plan
-  water_balance:::done --> inc_water_balance:::plan
   Q_anti_lam:::plan --> S_conversion_exists_unique:::plan --> hawkins_fit_bounds:::plan
   runoff_mono_CN:::done --> weighting_question:::plan
 ```
