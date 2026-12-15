@@ -1,0 +1,79 @@
+# StormwaterLean
+
+A Lean 4 + Mathlib formalization of the mathematics behind stormwater hydrology, as published in
+public engineering standards: USDA-NRCS **TR-55**, **TR-20** and **NEH Part 630**, FHWA **HDS-5**
+and **HEC-22**, and the **Modified Puls** (storage-indication) and **Muskingum–Cunge** routing methods.
+These are the methods implemented in commercial tools such as HydroCAD; this project formalizes the
+public standards, not any proprietary code.
+
+The aim is not to re-implement the formulas but to **prove things about them**:
+
+1. **Derivations from physical assumptions**, e.g. the NRCS runoff equation follows from Mockus'
+   proportionality hypothesis and is its only solution.
+2. **Sanity properties** of empirical equations: bounds, monotonicity, limits.
+3. **Algorithm properties**: conservation of mass, linearity, existence and uniqueness.
+
+Every theorem comes with a plain-English explanation written for hydrologists, a theorem network
+(dependency graph) and, where useful, a graph of the formula.
+
+## Status
+
+| Module | Lean folder | Status |
+|---|---|---|
+| NRCS Curve Number runoff | `StormwaterLean/NRCS` | Steps 1–4 proved; Steps 5–7 next |
+| Time of concentration | `StormwaterLean/TimeOfConcentration` | planned |
+| Unit hydrograph | `StormwaterLean/UnitHydrograph` | planned |
+| Stage–storage | `StormwaterLean/StageStorage` | planned |
+| Weirs and orifices | `StormwaterLean/Outlets` | planned |
+| Storage-indication and Muskingum–Cunge routing | `StormwaterLean/Routing` | planned |
+
+Details and done conditions for each step: [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Layout
+
+```
+StormwaterLean/<Module>/*.lean   Lean source, one folder per method
+docs/<Module>/README.md          plain-English guide for hydrologists
+docs/<Module>/network.md/.svg/.png  theorem network (generated)
+docs/<Module>/figures/           graphs of the formulas (generated, PNG + SVG)
+docs/ROADMAP.md                  every step with its done condition
+docs/DECISIONS.md                open and settled decisions
+docs/CONVENTIONS.md              how Lean code and docs are written
+scripts/check.sh                 build, sorry scan, axiom audit, regenerate diagrams and figures
+scripts/Export.lean              exports all declarations to build/decls.json + axiom audit
+scripts/network.py               theorem networks from build/decls.json
+scripts/plots/<module>.py        formula figures
+```
+
+## Building
+
+Toolchain: `leanprover/lean4:v4.37.0-rc2`, Mathlib pinned to the matching tag `v4.37.0-rc2`.
+
+On a personal computer (recommended):
+
+```bash
+# install elan: https://github.com/leanprover/elan
+lake exe cache get      # downloads prebuilt Mathlib (minutes)
+lake build
+```
+
+Full check (needs Python 3 with `matplotlib` and `numpy`, and Graphviz for SVG networks):
+
+```bash
+pip install matplotlib numpy
+./scripts/check.sh
+```
+
+In sandboxes where `release.lean-lang.org` and `cache.mathlib.org` are blocked, see
+[docs/BUILD_OFFLINE.md](docs/BUILD_OFFLINE.md).
+
+## Trust
+
+- No `sorry` or `admit` anywhere (checked by `scripts/check.sh`).
+- Every declaration depends only on the standard axioms `propext`, `Classical.choice`,
+  `Quot.sound` (checked automatically by `scripts/Export.lean` for every declaration).
+
+## Authorship
+
+Author: Esh. The Lean code and documentation were developed with Claude (Anthropic) as an AI
+assistant; this role will be disclosed in the methods section of any paper.

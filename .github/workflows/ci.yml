@@ -1,0 +1,24 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o elan-init.sh
+          sh elan-init.sh -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+      - name: Python and Graphviz
+        run: |
+          sudo apt-get install -y graphviz
+          pip install matplotlib numpy
+      - name: Check (build, sorry scan, axiom audit, networks, figures)
+        run: ./scripts/check.sh
+      - name: Theorem networks are up to date
+        run: git diff --exit-code -- 'docs/*/network.md'
