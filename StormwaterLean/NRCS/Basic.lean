@@ -64,6 +64,7 @@ theorem CN_eq_of_S {CN : ℝ} (h0 : 0 < CN) : CN = 1000 / (S CN + 10) := by
 `lam` is the initial abstraction ratio λ (0.20 in standard TR-55, 0.05 in updated studies). -/
 def Ia (lam S : ℝ) : ℝ := lam * S
 
+/-- The initial abstraction is never negative when `λ ≥ 0` and `S ≥ 0`. -/
 theorem Ia_nonneg {lam S : ℝ} (hl : 0 ≤ lam) (hS : 0 ≤ S) : 0 ≤ Ia lam S :=
   mul_nonneg hl hS
 

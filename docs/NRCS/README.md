@@ -1,6 +1,6 @@
 # NRCS Curve Number method in plain English
 
-Lean file: `StormwaterLean/NRCS/Basic.lean`
+Lean files: `StormwaterLean/NRCS/Basic.lean` (Steps 1–4), `StormwaterLean/NRCS/Monotonicity.lean` (Step 5)
 Sources: TR-55 (1986) Chapter 2, Eqs. 2-1 to 2-4; NEH Part 630 Chapter 10.
 
 **Units (provisional):** depths in inches, as in TR-55. The constants 1000 and 10 in
@@ -72,7 +72,97 @@ The algebra, step by step:
 
 Lean checks every step. In particular it checks the conditions we usually leave unstated: S > 0 and Pₑ > 0, so we never divide by zero.
 
-## Figures
+## Step 5 — How runoff responds to rain and to the curve number
+
+File `StormwaterLean/NRCS/Monotonicity.lean`. These are the sanity properties every engineer
+assumes when reading a TR-55 runoff table. Lean confirms each one and states exactly which
+conditions it needs.
+
+**Linking Step 4 to Step 2.** The derivation in Step 4 was stated for abstract numbers. This
+lemma ties it to the actual runoff formula.
+
+| Theorem | What it says | Why a hydrologist cares |
+|---|---|---|
+| `Q_eq_of_proportionality` | If a runoff depth satisfies Mockus' hypothesis F/S = Q/Pₑ for a storm, it is the TR-55 runoff Q | The TR-55 equation is the *only* runoff consistent with the NRCS assumption, for every real storm |
+
+**Small building blocks.**
+
+| Theorem | What it says |
+|---|---|
+| `Pe_pos` | Once P > Iₐ, effective rainfall Pₑ is positive |
+| `Q_eq_of_gt` | Once P > Iₐ, Q = Pₑ²/(Pₑ + S) |
+| `Q_eq_of_ge` | The same formula also holds at P = Iₐ exactly, where both sides are 0 |
+| `sq_div_add_mono` | The runoff curve x²/(x + S) never decreases as effective rainfall x grows |
+| `sq_div_add_strictMono` | …and in fact strictly increases |
+| `sq_div_add_anti_S` | For a fixed effective rainfall, more storage S never gives more runoff |
+| `sq_div_add_strictAnti_S` | …and strictly less runoff when the effective rainfall is positive |
+| `Ia_mono_S` | More storage S means a larger initial abstraction Iₐ = λS (for λ ≥ 0) |
+| `S_anti` | A higher CN never gives a larger S |
+
+**Runoff and rainfall.**
+
+| Theorem | What it says | Why a hydrologist cares |
+|---|---|---|
+| `Q_mono_P` | P₁ ≤ P₂ ⇒ Q(P₁) ≤ Q(P₂), for any λ and S ≥ 0 | More rain never means less runoff |
+| `Q_strictMonoOn_P` | Q strictly increases with P from P = Iₐ on | Once rain reaches Iₐ, every extra inch adds some runoff |
+| `runoffCurve_hasDerivAt` | d/dP [Pₑ²/(Pₑ + S)] = Pₑ(Pₑ + 2S)/(Pₑ + S)² | The calculus step behind the next lemma |
+| `Q_hasDerivAt_P` | Once P > Iₐ, dQ/dP = Pₑ(Pₑ + 2S)/(Pₑ + S)² | The marginal runoff rate, which the incremental (time-step) method uses |
+| `Q_hasDerivAt_of_lt` | Before P reaches Iₐ, dQ/dP = 0 | Rain that falls before Iₐ is satisfied produces no runoff |
+| `Q_hasDerivAt_Ia` | At P = Iₐ exactly, dQ/dP = 0 (for S > 0) | Runoff starts smoothly: the TR-55 curve has no kink at the threshold |
+| `Q_differentiable` | For S > 0, Q has a slope at every rainfall depth | The runoff curve is smooth everywhere, so rate-based methods are well defined |
+| `marginal_pos`, `marginal_lt_one` | 0 < Pₑ(Pₑ + 2S)/(Pₑ + S)² < 1, because (Pₑ + S)² − Pₑ(Pₑ + 2S) = S² | The algebra behind the next lemma |
+| `dQdP_pos_lt_one` | Once P > Iₐ and S > 0: 0 < dQ/dP < 1 | Each extra inch of rain adds some runoff, but less than an inch |
+
+**Runoff and the curve number.**
+
+| Theorem | What it says | Why a hydrologist cares |
+|---|---|---|
+| `Q_anti_S` | 0 ≤ S₁ ≤ S₂ ⇒ Q(S₂) ≤ Q(S₁), for λ ≥ 0 | A more absorbent watershed yields less runoff, even though its Iₐ also changes |
+| `Q_strictAnti_S` | Strictly less, once runoff has begun on the less absorbent watershed | |
+| `runoff_mono_CN` | 0 < CN₁ ≤ CN₂ ≤ 100 ⇒ runoff(CN₁) ≤ runoff(CN₂), for λ ≥ 0 | Higher CN, more runoff |
+| `runoff_strictMono_CN` | Strictly more, once P exceeds Iₐ of the higher-CN watershed | Raising CN always matters once runoff has begun |
+
+Lean makes the hidden conditions visible: the CN results need **CN ≤ 100** (above 100, S is
+negative and the formula is meaningless) and **λ ≥ 0**.
+
+**Retention and very large storms.**
+
+| Theorem | What it says | Why a hydrologist cares |
+|---|---|---|
+| `S_sub_F_eq` | Once P > Iₐ: S − F = S²/(Pₑ + S) | The unused retention capacity, in closed form |
+| `F_le_S` | F ≤ S (for S ≥ 0, including S = 0) | Retention never exceeds its potential maximum |
+| `S_sub_F_le` | S − F ≤ S²/Pₑ | How fast the soil fills: the unused capacity shrinks at least like 1/Pₑ |
+| `F_mono_P` | P₁ ≤ P₂ ⇒ F(P₁) ≤ F(P₂) | Retention only fills up during a storm, never empties |
+| `S_sub_F_tendsto_zero` | S − F → 0 as P → ∞ | |
+| `F_tendsto_S` | F → S as P → ∞ | In a huge storm the soil reaches its potential retention S |
+| `Q_asymptote` | Q − (P − Iₐ − S) → 0 as P → ∞ | For big storms the runoff curve becomes the straight line Q ≈ P − (1 + λ)S |
+| `losses_le` | P − Q ≤ Iₐ + S, for every storm | Total losses can never exceed (1 + λ)S |
+| `losses_ge` | Once P > Iₐ: P − Q ≥ Iₐ | Once runoff starts, at least Iₐ has been lost |
+| `runoffCoeff_tendsto_one` | Q/P → 1 as P → ∞ | In a huge storm nearly all rain runs off |
+
+How the large-storm limit is proved, step by step:
+
+1. Water balance: F = Pₑ − Q, and from Step 3, F = Pₑ·S/(Pₑ + S).
+2. Subtract from S: S − F = S − Pₑ·S/(Pₑ + S) = S²/(Pₑ + S).
+3. Since Pₑ + S ≥ Pₑ: 0 ≤ S − F ≤ S²/Pₑ.
+4. As P → ∞, Pₑ = P − Iₐ → ∞, so S²/Pₑ → 0, and S − F is squeezed to 0.
+5. Because Q = Pₑ − F, the same quantity S − F is exactly Q − (P − Iₐ − S): this gives the asymptote.
+6. Losses P − Q lie between Iₐ and Iₐ + S, so (P − Q)/P → 0 and Q/P → 1.
+
+**A note on F before runoff begins.** In the Step 3 definition, F = Pₑ − Q. Before rain reaches
+Iₐ, Q = 0 and Pₑ = P − Iₐ is negative, so F is negative there. The water balance P = Iₐ + F + Q
+still holds, but its terms then mean "the full Iₐ, less the part of Iₐ not yet satisfied".
+None of the Step 5 results depend on this, and `F_mono_P` holds for every P. Whether to redefine
+F (for example as 0 before Iₐ, with actual initial abstraction min(P, Iₐ)) is your decision for a
+later step.
+
+![dQ/dP](figures/nrcs_dQdP.png)
+
+![Q versus CN](figures/nrcs_Q_vs_CN.png)
+
+![Very large storms](figures/nrcs_large_storms.png)
+
+## Figures (Steps 1–4)
 
 Generated by `scripts/plots/nrcs.py` from the same formulas as the Lean definitions.
 
@@ -91,29 +181,12 @@ Lean code, is in [network.md](network.md) ([SVG](network.svg)).
 
 ![Theorem network](network.png)
 
-What the generated graph shows that the hand-drawn one did not: `runoff_of_proportionality` (the
-derivation) is stated for abstract numbers Pe, S, Q and is not yet linked to the `Q` defined in
-Step 2. A one-line lemma such as "if a runoff value satisfies the hypothesis for the Step 2 `Pe`
-and `S`, it equals `Q P λ S`" would connect it. `Ia_nonneg` is the only declaration without a
-docstring.
+Step 5 closed the two gaps the setup session found: `Q_eq_of_proportionality` now links the
+derivation `runoff_of_proportionality` to the Step 2 `Q`, and `Ia_nonneg` has its docstring.
 
-## Planned: Steps 5–7 (intermediate results)
+## Planned: Steps 6–7 (intermediate results)
 
 Names are provisional; each item will be proved as its own lemma so the network stays fine-grained.
-
-**Step 5: monotonicity and limits**
-
-| Planned lemma | Statement | Plain English |
-|---|---|---|
-| `Q_mono_P` | `P₁ ≤ P₂ → Q P₁ ≤ Q P₂` (λ, S ≥ 0) | More rain never means less runoff |
-| `Q_strictMono_P` | strict for `Ia < P₁ < P₂` (S ≥ 0) | Once runoff starts, every extra inch adds runoff |
-| `Q_hasDerivAt_P` | `dQ/dP = Pe(Pe + 2S)/(Pe + S)²` for `P > Ia` | The marginal runoff rate, used by the incremental method |
-| `dQdP_lt_one` | `0 < dQ/dP < 1` for `S > 0` | Each extra inch of rain produces less than an extra inch of runoff |
-| `Q_anti_S` | `S₁ ≤ S₂ → Q P λ S₂ ≤ Q P λ S₁` | A more absorbent watershed yields less runoff |
-| `runoff_mono_CN` | `CN₁ ≤ CN₂ → runoff P CN₁ ≤ runoff P CN₂` (uses `S_strictAnti`, `Q_anti_S`) | Higher CN, more runoff |
-| `F_mono_P` | `F` non-decreasing in `P` | Retention only fills up during a storm |
-| `F_tendsto_S` | `F → S` as `P → ∞` | In a huge storm the soil reaches its potential retention |
-| `runoffCoeff_tendsto_one` | `Q/P → 1` as `P → ∞` | In a huge storm nearly all rain runs off |
 
 **Step 6: storm time series**
 
@@ -152,19 +225,10 @@ result.
 graph TD
   classDef done fill:#fde3d5,stroke:#f47230
   classDef plan fill:#ffffff,stroke:#999,stroke-dasharray:4 3
-  Q_nonneg:::done --> Q_mono_P:::plan
-  Q_pos_of_gt:::done --> Q_strictMono_P:::plan
-  Q_mono_P --> Q_strictMono_P
-  Q_strictMono_P --> Q_hasDerivAt_P:::plan --> dQdP_lt_one:::plan
-  Q_anti_S:::plan --> runoff_mono_CN:::plan
-  S_strictAnti:::done --> runoff_mono_CN
-  F_eq:::done --> F_mono_P:::plan
-  F_eq --> F_tendsto_S:::plan --> runoffCoeff_tendsto_one:::plan
-  water_balance:::done --> runoffCoeff_tendsto_one
-  Q_mono_P --> incQ_nonneg:::plan
+  Q_mono_P:::done --> incQ_nonneg:::plan
   sum_incQ:::plan
-  water_balance --> inc_water_balance:::plan
+  water_balance:::done --> inc_water_balance:::plan
   Q_anti_lam:::plan --> S_conversion_exists_unique:::plan --> hawkins_fit_bounds:::plan
-  runoff_mono_CN --> weighting_question:::plan
+  runoff_mono_CN:::done --> weighting_question:::plan
 ```
 Solid orange: proved. Dashed white: planned.
