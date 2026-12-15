@@ -1,7 +1,7 @@
 # NRCS Curve Number method in plain English
 
 Lean files: `StormwaterLean/NRCS/Basic.lean` (Steps 1–4), `StormwaterLean/NRCS/Monotonicity.lean` (Step 5),
-`StormwaterLean/NRCS/TimeSeries.lean` (Step 6), `StormwaterLean/NRCS/Lambda.lean` (Step 7)
+`StormwaterLean/NRCS/TimeSeries.lean` (Step 6), `StormwaterLean/NRCS/Lambda.lean` (Step 7), `StormwaterLean/NRCS/Composite.lean` (Step 7b)
 Sources: TR-55 (1986) Chapter 2, Eqs. 2-1 to 2-4; NEH Part 630 Chapter 10; for Step 7, Hawkins et al. (2002) and Woodward et al. (2003).
 
 **Units (provisional):** depths in inches, as in TR-55. The constants 1000 and 10 in
@@ -367,6 +367,125 @@ How the band is proved, step by step:
 
 ![λ = 0.20 versus λ = 0.05](figures/nrcs_lambda.png)
 
+## Step 7b — Composite CN versus area-weighted runoff
+
+File `StormwaterLean/NRCS/Composite.lean`. Source: TR-55 (1986) Ch. 2 (composite CN,
+Worksheet 2) and NEH 630 Ch. 10. TR-55 area-weights the curve numbers of the sub-areas and then
+computes one runoff depth. The alternative is to compute runoff on each sub-area and
+area-weight the runoff depths. The question was whether the composite CN always gives less
+runoff.
+
+**The answer (proved).** Write λ for the initial abstraction ratio (0 ≤ λ < 1) and P for the
+storm depth in inches.
+
+* If **P ≤ 10/(1 + λ)** inches (**8.33 in** for λ = 0.20, **9.52 in** for λ = 0.05), the
+  composite CN never gives more runoff than area-weighting the runoff. This holds for any
+  number of sub-areas, any area fractions and any curve numbers from 0 to 100.
+* The bound is **sharp**. For every storm above it, some pair of curve numbers makes the
+  composite CN give **more** runoff.
+* **Every watershed with unequal curve numbers flips eventually.** In a large enough storm the
+  composite CN overestimates. The overestimate approaches (1 + λ)·(area-weighted S − S of the
+  composite CN), which is always positive.
+* If the watershed's highest CN is below 100, the guarantee holds for somewhat larger storms
+  (8.36 in for a highest CN of 98, about 8.45 in for 90, at λ = 0.20). See `composite_CN_le_of_cond`.
+
+**Why.** Area-weighting CN first gives less runoff exactly when runoff, as a function of CN,
+curves upward (it is *convex*). That is Jensen's inequality. Written in CN, the runoff formula
+becomes one fraction (for P above the initial abstraction):
+
+Q = ((P + 10λ)·CN − 1000λ)² / (CN · ((P + 10λ − 10)·CN + 1000(1 − λ)))
+
+Its curvature (second derivative in CN) has the sign of
+**λ²·(P + (1 − λ)S)³ − P²·(P − 10(1 − λ))**, where S = S(CN). This is largest at low CN and
+smallest at CN = 100, where S = 0. At CN = 100 it is non-negative exactly when P(1 + λ) ≤ 10.
+Below the initial abstraction runoff is 0, and the curve joins the runoff branch with zero
+slope, so it stays convex across the threshold.
+
+The number 10 in the bound is the 10 in S = 1000/CN − 10, so the bound is in inches. In SI
+units it would be 254/(1 + λ) mm.
+
+**Worked examples (λ = 0.20, equal areas).**
+
+| Storm | Sub-areas | Composite CN runoff | Area-weighted runoff | Composite CN |
+|---|---|---|---|---|
+| 3 in | CN 60 lawn + CN 98 pavement | 1.19 in (CN 79) | 1.55 in | 23 % low (guaranteed by `composite_CN_le`) |
+| 12 in | CN 60 + CN 98 | 9.31 in | 9.16 in | 1.6 % high (`composite_CN_counterexample_12`) |
+| 20 in | CN 40 + CN 100 | 15.64 in (CN 70) | 14.52 in | 7.7 % high (`composite_CN_counterexample`) |
+
+**Numerical study (not a proof).** For every pair of whole curve numbers from 20 to 100, with
+area fractions 0.1, 0.5 and 0.9, and both λ = 0.20 and λ = 0.05, the difference changes sign
+exactly once as P grows, and never below 10/(1 + λ). For equal halves the switch happens
+between 8.34 in (CN 99 + 100) and about 10.4 in (for example CN 39 + 61). That each pair flips
+*exactly once* is observed, not yet proved.
+
+**1. Runoff written in CN.**
+
+| Theorem | What it says | Why a hydrologist cares |
+|---|---|---|
+| `cnD` (definition) | (P + 10λ − 10)·CN + 1000(1 − λ) | The denominator of the CN form |
+| `cnD_eq` | cnD = CN·(P + (1 − λ)S), that is CN·(Pₑ + S) | Links it to the TR-55 denominator |
+| `cnD_pos` | cnD > 0 for P > 0 and 0 < CN ≤ 100 | No division by zero |
+| `Ia_S_eq` | Iₐ = 1000λ/CN − 10λ | Initial abstraction in CN |
+| `le_Ia_iff_CN` | No runoff (P ≤ Iₐ) exactly when (P + 10λ)·CN ≤ 1000λ | The runoff threshold as a CN value |
+| `rCN` (definition), `runoff_eq_rCN` | Above the threshold, runoff = ((P + 10λ)CN − 1000λ)² / (CN · cnD) | The formula whose shape decides the question |
+| `runoff_eq_zero_CN` | Below the threshold, runoff = 0 | |
+
+**2. Slope and curvature in CN.**
+
+| Theorem | What it says | Why a hydrologist cares |
+|---|---|---|
+| `rCN'` (definition), `rCN'_eq` | The slope, as −(1000λ²/(1−λ))/CN² + 1000P²/((1−λ)·cnD²), and in factored form | Partial fractions make the next derivative easy |
+| `rCN_hasDerivAt` | d rCN/dCN = rCN′ | Checked calculus |
+| `rCN''` (definition), `rCN'_hasDerivAt` | The curvature d²Q/dCN² | |
+| `rCN''_eq` | The curvature has the sign of λ²·cnD³ − P²(P − 10(1 − λ))·CN³ | The key formula |
+| `rCN''_nonneg` | If P²(P − 10(1 − λ)) ≤ λ²(P + (1 − λ)S)³, runoff curves upward at that CN | Where composite CN underestimates |
+| `rCN''_neg` | If the reverse strict inequality holds, runoff curves downward | Where it can overestimate |
+| `cond_mono` | If the upward test passes at a CN, it passes at every lower CN | Only the highest CN in the watershed matters |
+| `cond_neg_mono` | If the downward test passes at a CN, it passes at every higher CN | |
+| `cond_at_100_iff` | At CN = 100 the upward test is exactly P(1 + λ) ≤ 10 | **The 10/(1 + λ) bound** |
+| `cond_neg_at_100_iff` | At CN = 100 the downward test is exactly P(1 + λ) > 10 | |
+| `dRunoffCN` (definition) | The slope of runoff in CN: 0 below the threshold, rCN′ above it | |
+| `rCN_eq_zero_of_eq`, `rCN'_eq_zero_of_eq` | At the threshold CN, runoff and its slope are both 0 | No kink where runoff starts, now in CN |
+| `runoff_hasDerivAt_CN` | Runoff has slope `dRunoffCN` at every CN, including the threshold | The curve is smooth in CN |
+
+**3. Convexity and Jensen's inequality.**
+
+| Theorem | What it says | Why a hydrologist cares |
+|---|---|---|
+| `rCN'_monotoneOn` | Under the test at the highest CN b, the slope rCN′ never decreases on (0, b] | |
+| `dRunoffCN_monotoneOn` | The slope of runoff in CN never decreases on (0, b] | |
+| `runoff_convexOn_CN` | Runoff is convex in CN on (0, b] when the test passes at b | |
+| `runoff_convexOn_CN_of_le` | For P ≤ 10/(1 + λ), runoff is convex in CN on all of (0, 100] | |
+| `composite_CN_le_of_cond` | Any number of sub-areas with CN ≤ b: composite CN runoff ≤ area-weighted runoff, when the test passes at b | Use when the watershed has no fully impervious part |
+| **`composite_CN_le`** | **For P ≤ 10/(1 + λ) in: composite CN runoff ≤ area-weighted runoff, for any sub-areas with 0 < CN ≤ 100** | **The headline result** |
+| `composite_CN_le_two` | The same, written out for two sub-areas with fractions w and 1 − w | |
+
+**4. Above the bound.**
+
+| Theorem | What it says | Why a hydrologist cares |
+|---|---|---|
+| `runoff_strictConcaveOn_CN` | If runoff has started at CN c and the downward test passes there, runoff is strictly concave in CN on [c, 100] | Near-impervious mixes overestimate in big storms |
+| `composite_CN_gt_exists` | **For every P > 10/(1 + λ)** there are CN₁ < CN₂ ≤ 100 with equal areas for which composite CN gives strictly more runoff | The bound cannot be raised |
+| `runoff_asymptote_CN` | As P → ∞, runoff from CN approaches P − (1 + λ)S(CN) | The large-storm line from Step 5, in CN |
+| `composite_bias_tendsto` | As P → ∞, (composite − weighted) → (1 + λ)(Σ wᵢ S(CNᵢ) − S(Σ wᵢ CNᵢ)) | The size of the overestimate in very large storms |
+| `S_lt_weighted` | S of an average CN is strictly less than the average of the S values (for different CNs) | Why that limit is positive |
+| `composite_CN_gt_large_storm` | Any two different CNs, any fractions: beyond some storm depth the composite CN overestimates | Every non-uniform watershed flips |
+| `runoff_20_70`, `runoff_20_40`, `runoff_20_100`, `composite_CN_counterexample` | P = 20 in, CN 40 + CN 100: 15.64 in versus 14.52 in | The counterexample, exact fractions |
+| `runoff_12_60`, `runoff_12_98`, `runoff_12_79`, `composite_CN_counterexample_12` | P = 12 in, CN 60 + CN 98: 9.31 in versus 9.16 in | A lawn-and-pavement site in a large design storm |
+
+**What this means in practice.** For the storms most stormwater designs use (P under about
+8 in), TR-55's composite CN is on the low side, and in small storms on mixed pervious and
+impervious land the relative error can be large (23 % low in the 3-inch example). Above about 8.3 in (λ = 0.20) the error can change sign. In very large storms
+(PMP-scale) the composite CN gives slightly more runoff than the per-sub-area method.
+
+![Composite-CN error versus storm depth](figures/nrcs_composite_bias.png)
+
+![Relative error of the composite CN](figures/nrcs_composite_relative.png)
+
+![Where runoff curves up or down in CN](figures/nrcs_composite_regions.png)
+
+![Storm depth where the error changes sign](figures/nrcs_composite_flip.png)
+
 ## Figures (Steps 1–4)
 
 Generated by `scripts/plots/nrcs.py` from the same formulas as the Lean definitions.
@@ -388,27 +507,3 @@ Lean code, is in [network.md](network.md) ([SVG](network.svg)).
 
 Step 5 closed the two gaps the setup session found: `Q_eq_of_proportionality` now links the
 derivation `runoff_of_proportionality` to the Step 2 `Q`, and `Ia_nonneg` has its docstring.
-
-## Planned: Step 7b (open research question)
-
-Is `Q(Σ wᵢ CNᵢ) ≤ Σ wᵢ Q(CNᵢ)` always (area-weighting CN underestimates runoff)? This would follow
-from convexity of `CN ↦ Q` (Jensen's inequality). Convexity is not obvious: `Q` decreases in `S`,
-and `S = 1000/CN − 10` is itself convex in `CN`, so the composition need not be convex everywhere.
-Plan: study the second derivative of `CN ↦ Q` numerically, prove convexity where it holds, and
-look for a counterexample where it fails (for example near the threshold `P ≈ Ia`).
-
-*Preliminary numerical observation (setup session, not a proof):* with λ = 0.20 and two equal
-sub-areas, a grid search over CN 30–100 and P up to 8 in found no case where area-weighting CN
-gave more runoff than area-weighting Q, so the conjecture holds there. For very large storms it
-fails: at P = 20 in with sub-areas of CN 40 and CN 100, weighting CN gives Q = 15.64 in while
-weighting runoff gives 14.52 in. So the right theorem is probably "weighting CN underestimates
-runoff whenever P is below a bound depending on the CNs", and finding that bound is the research
-result.
-
-```mermaid
-graph TD
-  classDef done fill:#fde3d5,stroke:#f47230
-  classDef plan fill:#ffffff,stroke:#999,stroke-dasharray:4 3
-  runoff_mono_CN:::done --> weighting_question:::plan
-```
-Solid orange: proved. Dashed white: planned.

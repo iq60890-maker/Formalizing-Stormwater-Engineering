@@ -22,8 +22,8 @@ Status key: ✅ done · 🔜 next · ⬜ planned · ❓ open research question
 | 4 | Derivation of `Q` from Mockus' proportionality hypothesis, and its converse | ✅ |
 | 5 | Monotonicity: `Q` non-decreasing in `P` and in `CN`; `0 < dQ/dP < 1`; limits `F → S`, `Q/P → 1` as `P → ∞` | ✅ |
 | 6 | Storm time series: `Σ ΔQᵢ = Q_total` (telescoping); `ΔQᵢ ≥ 0` for non-decreasing cumulative `P` | ✅ |
-| 7 | `λ = 0.20` vs `0.05`: smaller λ gives more runoff; unique equivalent `S`, always in `(8/7·S, 4·S)`; Hawkins/Woodward `1.33·S^1.15` crosses `λ = 0.20` runoff once for CN ≤ 96 and overpredicts for CN ≥ 97 | 🔜 (awaiting review) |
-| 7b | Area-weighted CN vs area-weighted runoff: does weighting CN first always underestimate? Prove or find a counterexample | ❓ |
+| 7 | `λ = 0.20` vs `0.05`: smaller λ gives more runoff; unique equivalent `S`, always in `(8/7·S, 4·S)`; Hawkins/Woodward `1.33·S^1.15` crosses `λ = 0.20` runoff once for CN ≤ 96 and overpredicts for CN ≥ 97 | ✅ |
+| 7b | Area-weighted CN vs area-weighted runoff. Answer: runoff is convex in CN exactly for `P ≤ 10/(1+λ)` in (8.33 in at λ = 0.20), so the composite CN underestimates for any sub-areas (Jensen); the bound is sharp; every non-uniform watershed overestimates in large enough storms, with limit `(1+λ)(Σwᵢ Sᵢ − S(Σwᵢ CNᵢ))`. Open: that each watershed flips exactly once (numerical) | 🔜 (awaiting review) |
 
 ## 2. Time of concentration (TR-55 Ch. 3)
 
