@@ -365,7 +365,11 @@ How the band is proved, step by step:
 4. So if S₁ matched the λ = 0.20 runoff and were outside the band, step 1 would make its runoff
    strictly too large or too small. It must be inside.
 
-![λ = 0.20 versus λ = 0.05](figures/nrcs_lambda.png)
+![Smaller λ, more runoff](figures/nrcs_lambda_runoff.png)
+
+![Equivalent S between 8/7 and 4 times S₀.₂₀](figures/nrcs_lambda_equivalent_S.png)
+
+![Hawkins' conversion: more runoff, then less](figures/nrcs_lambda_hawkins_error.png)
 
 ## Step 7b — Composite CN versus area-weighted runoff
 
