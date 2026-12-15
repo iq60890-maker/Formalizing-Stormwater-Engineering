@@ -20,8 +20,8 @@ Status key: ✅ done · 🔜 next · ⬜ planned · ❓ open research question
 | 2 | `Ia = λS`, `Pe = P − Ia`, runoff `Q`: zero below `Ia`, positive above, non-negative | ✅ |
 | 3 | Water balance `P = Ia + F + Q`; `F = Pe·S/(Pe+S)`; `0 ≤ F < S`; `Q < Pe`; `Q ≤ P` | ✅ |
 | 4 | Derivation of `Q` from Mockus' proportionality hypothesis, and its converse | ✅ |
-| 5 | Monotonicity: `Q` non-decreasing in `P` and in `CN`; limit `F → S` as `P → ∞` | 🔜 |
-| 6 | Storm time series: `Σ ΔQᵢ = Q_total` (telescoping); `ΔQᵢ ≥ 0` for non-decreasing cumulative `P` | ⬜ |
+| 5 | Monotonicity: `Q` non-decreasing in `P` and in `CN`; `0 < dQ/dP < 1`; limits `F → S`, `Q/P → 1` as `P → ∞` | ✅ proved, awaiting Esh's review |
+| 6 | Storm time series: `Σ ΔQᵢ = Q_total` (telescoping); `ΔQᵢ ≥ 0` for non-decreasing cumulative `P` | 🔜 |
 | 7 | `λ = 0.20` vs `0.05`: comparison and the Hawkins/Woodward CN conversion | ⬜ |
 | 7b | Area-weighted CN vs area-weighted runoff: does weighting CN first always underestimate? Prove or find a counterexample | ❓ |
 
