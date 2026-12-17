@@ -11,7 +11,13 @@ from pathlib import Path
 
 import numpy as np
 
-from style import SERIES, TEXT_2, caption, plt, save
+from style import SERIES, TEXT_2, caption, plt
+from style import save as _save
+
+
+def save(fig, out, name):
+    """Module 3 figures are saved as PNG only (Eswar's request: no SVG duplicates)."""
+    _save(fig, out, name, formats=("png",))
 
 # --- the formulas, exactly as defined in Lean ---------------------------------
 CONV = 5280 ** 2 / 12 / 3600  # convFactor = 1936/3 = 645.33
@@ -61,7 +67,7 @@ def fig_triangle(out):
             label="NEH Table 16-1 (curvilinear DUH)")
     ax.plot(x, tri(1, 1, 5 / 3, x), color=SERIES[1], label="triangle, Tr = (5/3) Tp")
     ax.fill_between(x[x <= 1], 0, tri(1, 1, 5 / 3, x[x <= 1]), color=SERIES[1], alpha=0.15)
-    ax.text(0.55, 0.15, "3/8 of the\nvolume", color=SERIES[1], ha="center")
+    ax.text(0.72, 0.08, "3/8 of the\nvolume", color=SERIES[1], ha="center", fontsize=9)
     ax.set_xlabel("t / Tp")
     ax.set_ylabel("q / qp")
     ax.set_title("The 484 triangle and the curvilinear unit hydrograph")
@@ -97,14 +103,14 @@ def fig_inflection(out):
     ax.plot(r, dD_over_Tc(r), color=SERIES[0])
     ax.axhline(0, color=TEXT_2, lw=1)
     ax.axvline(5 / 3, color=TEXT_2, lw=1, ls="--")
-    ax.text(5 / 3, -0.45, " r = 5/3", color=TEXT_2)
-    pts = [(1.7, "NEH: r = 1.7, ΔD = (2/15) Tc", SERIES[1]),
-           (1 + 1 / math.sqrt(3.7), "gamma DUH, m = 3.7: r = 1.52", SERIES[2]),
-           (1.55, "Table 16-1 steepest drop: r ≈ 1.55", SERIES[3])]
-    for i, (rr, lab, c) in enumerate(pts):
+    ax.text(5 / 3, 1.5, " r = 5/3: ΔD = 0", color=TEXT_2)
+    pts = [(1.7, "NEH: r = 1.7, ΔD = (2/15) Tc", SERIES[1], (1.71, -0.2)),
+           (1 + 1 / math.sqrt(3.7), "gamma DUH, m = 3.7: r = 1.52", SERIES[2], (1.41, 0.35)),
+           (1.55, "Table 16-1 steepest drop: r ≈ 1.55", SERIES[3], (1.56, -0.62))]
+    for rr, lab, c, xy in pts:
         ax.plot([rr], [dD_over_Tc(rr)], "o", color=c)
-        ax.annotate(lab, (rr, dD_over_Tc(rr)), xytext=(10, -14 - 4 * i), textcoords="offset points",
-                    color=c)
+        ax.annotate(lab, (rr, dD_over_Tc(rr)), xytext=xy, textcoords="data", color=c,
+                    arrowprops=dict(arrowstyle="-", color=c, lw=0.8))
     ax.set_xlabel("inflection point of the recession, r = t / Tp")
     ax.set_ylabel("unit duration ΔD / Tc")
     ax.set_title("ΔD = 0.133 Tc needs the inflection beyond 5/3 Tp")
@@ -123,27 +129,36 @@ def fig_example(out):
     ax.set_xlabel("time (h)")
     ax.set_ylabel("discharge (ft³/s)")
     ax.set_title("NEH Example 16-1 reproduced: peak 2356 ft³/s at 6.3 h")
-    ax.legend(loc="upper right")
+    ax.legend(loc="center right")
     caption(ax, "Lean: example161_ordinates, example161_ordinates_round, example161_peak, "
                 "example161_volume")
     save(fig, out, "uh_example161")
 
 
-def fig_superposition(out):
-    first = [x if k < 8 else 0 for k, x in enumerate(EXCESS)]
-    second = [x if k >= 8 else 0 for k, x in enumerate(EXCESS)]
-    q1, q2, q = conv(first, UH), conv(second, UH), conv(EXCESS, UH)
-    t = np.arange(len(q)) * 0.3
+def duh(t_over_tp):
+    """Table 16-1 ratios at 0.1 Tp spacing, linearly interpolated (zero beyond 5 Tp)."""
+    return np.interp(t_over_tp, np.arange(51) / 10, DUH, right=0.0)
+
+
+def fig_subareas(out):
+    """NEH 630 Figure 16-2(b): unit hydrographs of sub-areas C2 and C1 and their sum."""
+    t = np.linspace(0, 22, 881)
+    areas = [("C2: 2.0 mi², Tc 1.5 h", 2.0, 0.2, 1.5, SERIES[0]),
+             ("C1: 2.6 mi², Tc 6.0 h", 2.6, 0.8, 6.0, SERIES[2])]
     fig, ax = plt.subplots(figsize=(6.4, 4.2))
-    ax.plot(t, q1, color=SERIES[0], label="first burst (0–2.4 h, 1.34 in)")
-    ax.plot(t, q2, color=SERIES[2], label="second burst (3.0–6.0 h, 2.03 in)")
-    ax.plot(t, q, color=SERIES[1], ls="--", label="whole storm = sum of the two")
+    total = np.zeros_like(t)
+    for lab, A, dD, Tc, c in areas:
+        Tp = dD / 2 + 0.6 * Tc
+        q = 484 * A / Tp * duh(t / Tp)
+        total += q
+        ax.plot(t, q, color=c, label=f"{lab}: Tp {Tp:.1f} h, qp {484 * A / Tp:.0f} ft³/s")
+    ax.plot(t, total, color=SERIES[1], ls="--", label="combined unit hydrograph (sum)")
     ax.set_xlabel("time (h)")
-    ax.set_ylabel("discharge (ft³/s)")
-    ax.set_title("Superposition: the storm's hydrograph is the sum of its parts")
+    ax.set_ylabel("discharge (ft³/s per inch)")
+    ax.set_title("Sub-area unit hydrographs add up (NEH Figure 16-2, area C)")
     ax.legend(loc="upper right")
-    caption(ax, "Lean: conv_add_left, conv_delay, sum_conv_eq_mul (Example 16-1 excess)")
-    save(fig, out, "uh_superposition")
+    caption(ax, "Lean: conv_add_right, peak484_Tc, peak484_strictAnti_Tc, timeToPeakTc_eq")
+    save(fig, out, "uh_subareas")
 
 
 def fig_gamma(out):
@@ -152,7 +167,6 @@ def fig_gamma(out):
     for i, m in enumerate([1, 2, 3.7, 5]):
         lab = f"m = {m}" + (" (PRF 484)" if m == 3.7 else "")
         ax.plot(x, gammaDUH(m, x), color=SERIES[i], label=lab)
-    ax.plot(np.arange(51) / 10, DUH, "o", ms=2.5, color=TEXT_2, label="NEH Table 16-1")
     ax.set_xlabel("t / Tp")
     ax.set_ylabel("q / qp")
     ax.set_title("Gamma equation: every shape factor peaks at 1 when t = Tp")
@@ -163,7 +177,7 @@ def fig_gamma(out):
 
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("docs/UnitHydrograph/figures")
-    for f in (fig_triangle, fig_prf, fig_inflection, fig_example, fig_superposition, fig_gamma):
+    for f in (fig_triangle, fig_prf, fig_inflection, fig_example, fig_subareas, fig_gamma):
         f(out)
 
 

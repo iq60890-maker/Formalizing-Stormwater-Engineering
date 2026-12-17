@@ -212,4 +212,20 @@ theorem example161_volume :
     exact_mod_cast this
   · rw [volume, hs]; norm_num
 
+/-! ## Figure 16-2: the peaks of four unit hydrographs -/
+
+/-- **Figure 16-2, areas B and C1.** Area B (4.6 mi², `Tc = 6.0`, `ΔD = 0.8`) and sub-area C1
+(2.6 mi², same timing) have `Tp = 0.8/2 + 0.6 × 6.0 = 4.0` h and peaks 556.6 and 314.6 ft³/s;
+NEH prints 557 and 315. -/
+theorem fig162_B_C1 : timeToPeakTc 0.8 6.0 = 4.0 ∧
+    556.5 < peak484 4.6 1 4.0 ∧ peak484 4.6 1 4.0 < 556.7 ∧
+    314.5 < peak484 2.6 1 4.0 ∧ peak484 2.6 1 4.0 < 314.7 := by
+  rw [timeToPeakTc_eq]; unfold peak484; norm_num
+
+/-- **Figure 16-2, sub-area C2: a printed value that does not follow from the equations.**
+With 2.0 mi², `Tc = 1.5` h and `ΔD = 0.2` h, `Tp = 0.2/2 + 0.6 × 1.5 = 1.0` h (as printed) and
+`qp = 484 × 2.0 / 1.0 = 968` ft³/s exactly; NEH prints 988 ft³/s. -/
+theorem fig162_C2 : timeToPeakTc 0.2 1.5 = 1.0 ∧ peak484 2.0 1 1.0 = 968 := by
+  rw [timeToPeakTc_eq]; unfold peak484; norm_num
+
 end UH
