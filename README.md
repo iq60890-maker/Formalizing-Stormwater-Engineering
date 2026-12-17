@@ -24,7 +24,7 @@ Every theorem comes with a plain-English explanation written for hydrologists, a
 | Time of concentration | `StormwaterLean/TimeOfConcentration` | Steps 1–5 proved, Example 3-1 reproduced, accepted |
 | Unit hydrograph | `StormwaterLean/UnitHydrograph` | Steps 1–4 proved (484 derived, `ΔD = (2/15) Tc`, convolution conserves volume), Example 16-1 reproduced, awaiting review |
 | Stage–storage | `StormwaterLean/StageStorage` | Steps 1–4 proved (average end area, prismoidal, frustum: exactness, error formulas, 50 % bound, unique stage from storage), NEH 630 Table 17-1 and the NEH 650 excavated pond reproduced, awaiting review |
-| Weirs and orifices | `StormwaterLean/Outlets` | planned |
+| Weirs and orifices | `StormwaterLean/Outlets` | Steps 1–4 proved (orifice and weir equations derived from Bernoulli, contracted and V-notch weirs, Villemonte submergence, weir-to-orifice control and two-stage outlets), EFH gabion example and NEH 630 Table 17-10 reproduced, awaiting review |
 | Storage-indication and Muskingum–Cunge routing | `StormwaterLean/Routing` | planned |
 
 Details and done conditions for each step: [docs/ROADMAP.md](docs/ROADMAP.md).

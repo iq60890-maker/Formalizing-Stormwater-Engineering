@@ -58,9 +58,17 @@ Status key: ✅ done · 🔜 next · ⬜ planned · ❓ open research question
 | 4 | Frustum (conic) formula exact when `√A` is linear in stage, derived from Step 3; average end area − frustum `= d(√A₁ − √A₂)²/6`; at most 50 % (cone); splitting a layer leaves the frustum total unchanged; `n` equal layers ⇒ error `d(s₂ − s₁)²/(6n²)` | 🔜 (awaiting review) |
 | check | NEH 630 Table 17-1: every printed value of columns 3–6 reproduced, total exactly 3,994.01 acre-ft; NEH 650 excavated pond: prismoidal = exact 107,904 ft³ (printed 3,996 yd³), printed sum 59,952 is a typo for 53,952; 0.4-rule example 16.0 ac-ft | 🔜 (awaiting review) |
 
-## 5. Weirs and orifices (HEC-22 Ch. 8, HDS-5)
+## 5. Weirs and orifices (NEH 650 Ch. 3, NEH 630 Ch. 17)
 
-Orifice and weir equations from Bernoulli; monotone in head. ⬜
+HEC-22 and HDS-5 were not reachable from the build sandbox; this module uses the NRCS sources.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Orifice: Bernoulli to `v = √(2gh)` (unique non-negative root), `Q = C_d a √(2gh)` with `C_d = C_c C_v`; zero at zero head, strictly increasing, continuous, `Q(4h) = 2Q(h)`; unique head `Q²/(2g C_d² a²)`; submerged orifice | 🔜 (awaiting review) |
+| 2 | Weir by integrating orifice strips: `C_w = (2/3) C_d √(2g)`, 3.33 ⇔ `C_d ≈ 0.6224`, 3.1 ⇔ 0.5794; monotone, `k^{3/2}` scaling; contracted formula = eq. 3-26 with N = 2, rises only up to `H = 3L`, zero at `5L`; eq. 3-29 is the exact strip integral with approach velocity and lies between eqs. 3-25 and 3-27; V-notch `(8/15) C_d √(2g) tan(θ/2) H^{5/2}`; 2.52 `H^{2.47}` below the 5/2 law exactly for `H > 1` ft | 🔜 (awaiting review) |
+| 3 | Villemonte eq. 3-28: factor in [0, 1], 1 at no tailwater, 0 at equal levels, strictly decreasing; unique 10 % ratio, between 0.38 and 0.40 (factor at 0.4 is below 0.9) | 🔜 (awaiting review) |
+| 4 | Control = smaller of weir and orifice capacity: monotone and continuous (no jump at the control change); riser changes control exactly once, at `h* = C_d a √(2g)/(C_w L)`; stages add monotonically; two-stage rule with conduit cap | 🔜 (awaiting review) |
+| check | EFH gabion drop structure: 88 and 77 cfs reproduced (unrounded free flow gives 76); NEH 630 Table 17-10: every total reproduced by the min rule, control changes at 585 and 588.5 ft as the text says | 🔜 (awaiting review) |
 
 ## 6. Routing (NEH 630 Ch. 17, TR-20; Muskingum–Cunge)
 
