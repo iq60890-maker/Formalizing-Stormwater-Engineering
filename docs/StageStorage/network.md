@@ -262,7 +262,7 @@ graph TD
   Storage_basin_avgEndArea_sub --> Storage_basinVolume_le_avgEndArea
 ```
 
-![Theorem network](network.png)
+One picture per step (Lean file): [Basic](network_Basic.png), [EndArea](network_EndArea.png), [Example](network_Example.png), [Frustum](network_Frustum.png), [Prismoidal](network_Prismoidal.png).
 
 ## Declarations
 

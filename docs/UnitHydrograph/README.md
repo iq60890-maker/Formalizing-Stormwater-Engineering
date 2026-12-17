@@ -252,7 +252,7 @@ and the reproduction of Example 16-1.
 
 ## Theorem network
 
-The full network is [network.md](network.md) and [network.png](network.png). One image per
+The full network is [network.md](network.md). One image per
 step: [Triangular](network_Triangular.png), [Timing](network_Timing.png),
 [Convolution](network_Convolution.png), [Dimensionless](network_Dimensionless.png),
 [Example](network_Example.png). Figures and network images of this module are PNG only.

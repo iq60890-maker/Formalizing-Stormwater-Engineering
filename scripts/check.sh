@@ -3,7 +3,7 @@
 #   1. builds the Lean library
 #   2. fails if any Lean file contains `sorry` or `admit`
 #   3. exports declarations and audits axioms (only propext, Classical.choice, Quot.sound)
-#   4. regenerates theorem networks (docs/<Topic>/network.md, .svg)
+#   4. regenerates theorem networks (docs/<Topic>/network.md, network_<Step>.png)
 #   5. regenerates formula figures (docs/<Topic>/figures/)
 set -euo pipefail
 cd "$(dirname "$0")/.."

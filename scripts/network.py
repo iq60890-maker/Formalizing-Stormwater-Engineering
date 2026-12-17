@@ -1,10 +1,12 @@
 """Theorem networks: build/decls.json -> per-topic Mermaid + Graphviz diagrams.
 
 For each topic folder under StormwaterLean/ (NRCS, TimeOfConcentration, ...) writes
-  docs/<Topic>/network.md    Mermaid diagram (renders on GitHub) + declaration table
-  docs/<Topic>/network.svg   Graphviz rendering (also .png) (for the paper and website)
-  docs/<Topic>/network_<File>.svg/.png   one image per Lean file (one step), with the
-                              declarations it uses from earlier files shown as grey nodes
+  docs/<Topic>/network.md          the module's network: Mermaid diagram (renders on GitHub)
+                                    + declaration table
+  docs/<Topic>/network_<File>.png   Graphviz picture of one Lean file (one step), with the
+                                    declarations it uses from earlier files shown as grey nodes
+Each step's picture is a single PNG; there is no whole-module picture, since it would only
+repeat the step pictures (DECISIONS.md, Settled, 2026-12-17).
 An arrow A -> B means "B is stated or proved using A".
 
 Usage:  python3 scripts/network.py [build/decls.json]
@@ -17,9 +19,6 @@ from collections import defaultdict
 from pathlib import Path
 
 DEF_FILL, THM_FILL, EDGE = "#dbe9fb", "#fde3d5", "#666666"
-
-# Topics whose network images are written as PNG only (no SVG copy), at Eswar's request.
-PNG_ONLY = {"UnitHydrograph", "StageStorage"}
 
 
 def topic_of(module: str) -> str:
@@ -86,33 +85,11 @@ def mermaid(decls, names):
     return "\n".join(lines)
 
 
-def graphviz(decls, names, out_svg: Path, formats=("svg", "png")):
-    if not shutil.which("dot"):
-        print("  (graphviz `dot` not found; skipping SVG)")
-        return
-    g = ['digraph G {', '  rankdir=TB; bgcolor="white";',
-         '  node [fontname="Helvetica", fontsize=11, color="#999999", style=filled];',
-         f'  edge [color="{EDGE}", arrowsize=0.6];']
-    for d in decls:
-        is_def = d["kind"] == "def"
-        g.append(f'  "{d["name"]}" [label="{("def " if is_def else "") + short(d["name"])}", '
-                 f'shape={"box" if is_def else "box, style=\"rounded,filled\""}, '
-                 f'fillcolor="{DEF_FILL if is_def else THM_FILL}"];')
-    red = reduce_edges(decls, names)
-    for d in decls:
-        for dep in sorted(red[d["name"]]):
-            g.append(f'  "{dep}" -> "{d["name"]}";')
-    g.append("}")
-    src = "\n".join(g)
-    for fmt in formats:
-        subprocess.run(["dot", f"-T{fmt}", "-Gdpi=150", "-o", str(out_svg.with_suffix("." + fmt))],
-                       input=src, text=True, check=True)
-
-
-def graphviz_file(mod_decls, by_name, out_png: Path, formats=("svg", "png")):
+def graphviz_file(mod_decls, by_name, out_png: Path):
     """One step's network: the declarations of one Lean file, plus the project
     declarations from other files that they use directly (grey, dashed)."""
     if not shutil.which("dot"):
+        print("  (graphviz `dot` not found; skipping step pictures)")
         return
     own = {d["name"] for d in mod_decls}
     red = reduce_edges(mod_decls, own)
@@ -135,9 +112,8 @@ def graphviz_file(mod_decls, by_name, out_png: Path, formats=("svg", "png")):
             g.append(f'  "{dep}" -> "{d["name"]}" [style=dashed, color="#aaaaaa"];')
     g.append("}")
     src = "\n".join(g)
-    for fmt in formats:
-        subprocess.run(["dot", f"-T{fmt}", "-Gdpi=150", "-o", str(out_png.with_suffix("." + fmt))],
-                       input=src, text=True, check=True)
+    subprocess.run(["dot", "-Tpng", "-Gdpi=150", "-o", str(out_png)],
+                   input=src, text=True, check=True)
 
 
 def table(decls):
@@ -159,7 +135,8 @@ def main():
         topics[topic_of(d["module"])].append(d)
     for topic, decls in sorted(topics.items()):
         names = {d["name"] for d in decls}
-        fmts = ("png",) if topic in PNG_ONLY else ("svg", "png")
+        mods = list(dict.fromkeys(d["module"] for d in decls))
+        steps = ", ".join(f"[{m.split('.')[-1]}](network_{m.split('.')[-1]}.png)" for m in mods)
         outdir = Path("docs") / topic
         outdir.mkdir(parents=True, exist_ok=True)
         n_thm = sum(d["kind"] == "theorem" for d in decls)
@@ -173,20 +150,19 @@ def main():
               "",
               mermaid(decls, names),
               "",
-              f"![Theorem network](network.{fmts[0]})",
+              f"One picture per step (Lean file): {steps}.",
               "",
               "## Declarations",
               "",
               table(decls),
               ""]
         (outdir / "network.md").write_text("\n".join(md))
-        graphviz(decls, names, outdir / "network.svg", fmts)
         by_name = {d["name"]: d for d in data["declarations"]}
         by_mod = defaultdict(list)
         for d in decls:
             by_mod[d["module"]].append(d)
         for mod, mds in by_mod.items():
-            graphviz_file(mds, by_name, outdir / f"network_{mod.split('.')[-1]}.png", fmts)
+            graphviz_file(mds, by_name, outdir / f"network_{mod.split('.')[-1]}.png")
         print(f"  {topic}: {len(decls)} declarations -> {outdir}/network.md")
 
 

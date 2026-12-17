@@ -1,4 +1,4 @@
-"""Shared chart style for all formula plots (static PNG + SVG, light surface).
+"""Shared chart style for all formula plots (static PNG, light surface).
 
 Categorical colours follow a fixed, colour-blind-validated order; never cycle them.
 """
@@ -26,11 +26,11 @@ plt.rcParams.update({
 })
 
 
-def save(fig, outdir, name, formats=("png", "svg")):
-    """Write `name.png` and `name.svg` (or only the given `formats`) into `outdir`."""
+def save(fig, outdir, name, formats=("png",)):
+    """Write `name.png` into `outdir` (one file per graph, see DECISIONS.md, Settled, 2026-12-17)."""
     outdir.mkdir(parents=True, exist_ok=True)
     for ext in formats:
-        fig.savefig(outdir / f"{name}.{ext}", metadata={"Date": None} if ext == "svg" else None)
+        fig.savefig(outdir / f"{name}.{ext}")
     plt.close(fig)
 
 
