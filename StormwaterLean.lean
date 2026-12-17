@@ -18,5 +18,6 @@ import StormwaterLean.UnitHydrograph.Dimensionless
 import StormwaterLean.UnitHydrograph.Example
 import StormwaterLean.StageStorage.Basic
 import StormwaterLean.StageStorage.EndArea
+import StormwaterLean.StageStorage.Prismoidal
 import StormwaterLean.Outlets.Basic
 import StormwaterLean.Routing.Basic
