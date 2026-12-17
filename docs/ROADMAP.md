@@ -25,10 +25,17 @@ Status key: ✅ done · 🔜 next · ⬜ planned · ❓ open research question
 | 7 | `λ = 0.20` vs `0.05`: smaller λ gives more runoff; unique equivalent `S`, always in `(8/7·S, 4·S)`; Hawkins/Woodward `1.33·S^1.15` crosses `λ = 0.20` runoff once for CN ≤ 96 and overpredicts for CN ≥ 97 | ✅ |
 | 7b | Area-weighted CN vs area-weighted runoff. Answer: runoff is convex in CN exactly for `P ≤ 10/(1+λ)` in (8.33 in at λ = 0.20), so the composite CN underestimates for any sub-areas (Jensen); the bound is sharp; every non-uniform watershed overestimates in large enough storms, with limit `(1+λ)(Σwᵢ Sᵢ − S(Σwᵢ CNᵢ))`. Open: that each watershed flips exactly once (numerical) | 🔜 (awaiting review) |
 
-## 2. Time of concentration (TR-55 Ch. 3)
+## 2. Time of concentration (TR-55 Ch. 3, NEH 630 Ch. 15)
 
-Sheet flow (kinematic form), shallow concentrated flow, channel flow (Manning), `Tc = Σ Tt`:
-additivity, monotone in length, anti-monotone in slope. ⬜
+| Step | Content | Status |
+|---|---|---|
+| 1 | `Tt = L/(3600 V)`, `Tc = Σ Tt`: additivity, order-independence, monotonicity, velocity bracket | 🔜 (awaiting review) |
+| 2 | Sheet flow Eq. 3-3: positivity, monotone in n, L, P₂, s; exact exponents; depends on n, s only via n/√s; strictly subadditive in L (k pieces ⇒ ×k^0.2) | 🔜 (awaiting review) |
+| 2b | Kinematic wave + Manning: `tₑ = ∫ dx/c = (L/α)^0.6 / i^0.4`, derived by integration | 🔜 (awaiting review) |
+| 3 | Manning Eq. 3-4, shallow flow (Appendix F constants = Manning with 1.486), whole-path `Tc`; slope elasticity of any path between −0.5 and −0.4 | 🔜 (awaiting review) |
+| 4 | Lag method Eqs. 15-3, 15-4 with Module 1's `S(CN)`: higher CN ⇒ shorter Tc; CN = 100 floor | 🔜 (awaiting review) |
+| 5 | Lag vs segment method: slope cancels against shallow/channel flow, length cancels against sheet flow; agreement length `ℓ* = (6K/19)^5 (S+1)^3.5`; unique agreement CN | 🔜 (awaiting review) |
+| check | TR-55 Example 3-1 (Worksheet 3) reproduced from the definitions to the printed precision | 🔜 (awaiting review) |
 
 ## 3. Unit hydrograph (NEH 630 Ch. 16)
 
