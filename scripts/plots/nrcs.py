@@ -124,35 +124,42 @@ def fig_marginal_rate(out):
     save(fig, out, "nrcs_dQdP")
 
 
-def fig_large_storms(out):
+def fig_large_storms_F(out):
     cn, lam = 75, 0.2
     s = S(cn)
     ia = Ia(lam, s)
     P = np.linspace(0, 40, 800)
-    fig, (a1, a2) = plt.subplots(1, 2, figsize=(9.6, 4.2))
-    # left: F approaches S, inside the proved error band S - S^2/Pe <= F
+    fig, ax = plt.subplots(figsize=(6.4, 4.2))
+    # F approaches S, inside the proved error band S - S^2/Pe <= F
     m = P > ia
-    a1.axhline(s, color=TEXT_2, lw=1, ls="--")
-    a1.text(39.5, s + 0.08, f"S = {s:.2f} in", color=TEXT_2, fontsize=9, ha="right",
+    ax.axhline(s, color=TEXT_2, lw=1, ls="--")
+    ax.text(39.5, s + 0.08, f"S = {s:.2f} in", color=TEXT_2, fontsize=9, ha="right",
             va="bottom")
     lower = np.where(m, s - s**2 / np.maximum(P - ia, 1e-12), np.nan)
-    a1.fill_between(P[m], np.maximum(lower[m], 0), s, color=SERIES[0], alpha=0.12, lw=0,
+    ax.fill_between(P[m], np.maximum(lower[m], 0), s, color=SERIES[0], alpha=0.12, lw=0,
                     label="proved band: S − S²/Pe ≤ F ≤ S")
-    a1.plot(P[m], F(P[m], lam, s), color=SERIES[0], label="Retention F")
-    a1.set(xlabel="Rainfall P (in)", ylabel="Depth (in)", xlim=(0, 40), ylim=(0, s * 1.15),
-           title="F fills up towards S")
-    a1.legend(loc="lower right")
-    # right: Q approaches the line P - Ia - S, and Q/P -> 1
-    a2.plot(P, P - ia - s, color=TEXT_2, lw=1, ls="--", label="asymptote P − Ia − S")
-    a2.plot(P, Q(P, lam, s), color=SERIES[1], label="Runoff Q")
-    a2.set(xlabel="Rainfall P (in)", ylabel="Runoff Q (in)", xlim=(0, 40), ylim=(0, 40),
-           title="Q hugs a line of slope 1")
-    a2.legend(loc="upper left")
-    fig.suptitle(f"Step 5: very large storms (CN {cn}, λ = {lam:.2f})", x=0.01, y=1.04, ha="left",
-                 fontweight="bold")
-    caption(a1, "Lean: F_mono_P, S_sub_F_eq, S_sub_F_le, F_le_S, F_tendsto_S, Q_asymptote, "
-                "losses_le, runoffCoeff_tendsto_one")
-    save(fig, out, "nrcs_large_storms")
+    ax.plot(P[m], F(P[m], lam, s), color=SERIES[0], label="Retention F")
+    ax.set(xlabel="Rainfall P (in)", ylabel="Depth (in)", xlim=(0, 40), ylim=(0, s * 1.15),
+           title=f"Step 5: in very large storms F fills up towards S (CN {cn})")
+    ax.legend(loc="lower right")
+    caption(ax, f"λ = {lam:.2f}.  Lean: F_mono_P, S_sub_F_eq, S_sub_F_le, F_le_S, F_tendsto_S")
+    save(fig, out, "nrcs_large_storms_F")
+
+
+def fig_large_storms_Q(out):
+    cn, lam = 75, 0.2
+    s = S(cn)
+    ia = Ia(lam, s)
+    P = np.linspace(0, 40, 800)
+    fig, ax = plt.subplots(figsize=(6.4, 4.2))
+    # Q approaches the line P - Ia - S, and Q/P -> 1
+    ax.plot(P, P - ia - s, color=TEXT_2, lw=1, ls="--", label="asymptote P − Ia − S")
+    ax.plot(P, Q(P, lam, s), color=SERIES[1], label="Runoff Q")
+    ax.set(xlabel="Rainfall P (in)", ylabel="Runoff Q (in)", xlim=(0, 40), ylim=(0, 40),
+           title=f"Step 5: in very large storms Q hugs a line of slope 1 (CN {cn})")
+    ax.legend(loc="upper left")
+    caption(ax, f"λ = {lam:.2f}.  Lean: Q_asymptote, losses_le, runoffCoeff_tendsto_one")
+    save(fig, out, "nrcs_large_storms_Q")
 
 
 def fig_runoff_vs_CN(out):
@@ -182,58 +189,80 @@ def incQ(Pcum, lam, s):
     return np.diff(Q(Pcum, lam, s))
 
 
-def fig_time_series(out):
+def time_series_data():
     cn, lam, total = 75, 0.2, 5.0
     s = S(cn)
-    ia = Ia(lam, s)
     t = np.arange(0, 25)
     P = total * np.interp(t, TYPE_II_HOURS, TYPE_II_FRAC)
-    P_unif = total * t / 24.0
+    return cn, lam, total, s, t, P
+
+
+def ts_title(text, cn, lam, total):
+    return f"Step 6: {text} (CN {cn}, λ = {lam:.2f}, P = {total:.0f} in in 24 h)"
+
+
+def fig_time_series_hourly(out):
+    cn, lam, total, s, t, P = time_series_data()
     dP, dQ = np.diff(P), incQ(P, lam, s)
-    fig, (a1, a2, a3) = plt.subplots(1, 3, figsize=(13.2, 4.2),
-                                     gridspec_kw=dict(width_ratios=[1.25, 1.25, 0.7]))
-    # (a) each hour: rain, and the part of it that runs off
+    fig, ax = plt.subplots(figsize=(6.6, 4.2))
+    # each hour: rain, and the part of it that runs off
     mid = t[:-1] + 0.5
-    a1.bar(mid, dP, width=0.86, color=SERIES[0], alpha=0.35, label="Rain in the hour, ΔP")
-    a1.bar(mid, dQ, width=0.86, color=SERIES[0], label="Runoff in the hour, ΔQ")
-    a1.set(xlabel="Time (h)", ylabel="Depth per hour (in)", xlim=(0, 24),
-           title="Each hour: 0 ≤ ΔQ ≤ ΔP")
-    a1.set_xticks(range(0, 25, 4))
-    a1.legend(loc="upper right")
-    # (b) cumulative: the increments add up to Q(P(t)); timing does not change the total
-    a2.axhline(ia, color=TEXT_2, lw=1, ls=":")
-    a2.text(23.8, ia + 0.06, f"Ia = {ia:.2f} in", color=TEXT_2, fontsize=9, va="bottom",
+    ax.bar(mid, dP, width=0.86, color=SERIES[0], alpha=0.35, label="Rain in the hour, ΔP")
+    ax.bar(mid, dQ, width=0.86, color=SERIES[0], label="Runoff in the hour, ΔQ")
+    ax.set(xlabel="Time (h)", ylabel="Depth per hour (in)", xlim=(0, 24),
+           title=ts_title("each hour, 0 ≤ ΔQ ≤ ΔP", cn, lam, total))
+    ax.set_xticks(range(0, 25, 4))
+    ax.legend(loc="upper right")
+    caption(ax, "Lean: incQ_nonneg_of_monotone, incQ_le_incP, incQ_eq_zero_of_le, incQ_pos, "
+                "inc_water_balance")
+    save(fig, out, "nrcs_time_series_hourly")
+
+
+def fig_time_series_cumulative(out):
+    cn, lam, total, s, t, P = time_series_data()
+    ia = Ia(lam, s)
+    P_unif = total * t / 24.0
+    dQ = incQ(P, lam, s)
+    fig, ax = plt.subplots(figsize=(6.6, 4.2))
+    # the increments add up to Q(P(t)); timing does not change the total
+    ax.axhline(ia, color=TEXT_2, lw=1, ls=":")
+    ax.text(23.8, ia + 0.06, f"Ia = {ia:.2f} in", color=TEXT_2, fontsize=9, va="bottom",
             ha="right")
-    a2.plot(t, P, color=SERIES[0], label="Rainfall P(t), Type II shape")
-    a2.plot(t, np.concatenate([[0], np.cumsum(dQ)]), color=SERIES[1],
+    ax.plot(t, P, color=SERIES[0], label="Rainfall P(t), Type II shape")
+    ax.plot(t, np.concatenate([[0], np.cumsum(dQ)]), color=SERIES[1],
             label="Runoff Σ ΔQ (Type II shape)")
-    a2.plot(t, Q(P, lam, s), "o", ms=8, color=SERIES[1], mec="white", mew=2, zorder=3,
+    ax.plot(t, Q(P, lam, s), "o", ms=8, color=SERIES[1], mec="white", mew=2, zorder=3,
             label="Q(P(t)) from the TR-55 equation")
-    a2.plot(t, P_unif, color=SERIES[0], ls=(0, (5, 3)), lw=1.5, label="Rainfall, uniform")
-    a2.plot(t, np.concatenate([[0], np.cumsum(incQ(P_unif, lam, s))]), color=SERIES[1],
+    ax.plot(t, P_unif, color=SERIES[0], ls=(0, (5, 3)), lw=1.5, label="Rainfall, uniform")
+    ax.plot(t, np.concatenate([[0], np.cumsum(incQ(P_unif, lam, s))]), color=SERIES[1],
             ls=(0, (5, 3)), lw=1.5, label="Runoff, uniform")
-    a2.annotate(f"same total runoff\n{Q(total, lam, s):.2f} in", (24, Q(total, lam, s)),
+    ax.annotate(f"same total runoff\n{Q(total, lam, s):.2f} in", (24, Q(total, lam, s)),
                 (23.6, 6.0), color=TEXT_2, fontsize=9, ha="right", va="bottom",
                 arrowprops=dict(arrowstyle="-", color=TEXT_2, lw=0.8))
-    a2.set(xlabel="Time (h)", ylabel="Cumulative depth (in)", xlim=(0, 24.5), ylim=(0, 7.6),
-           title="Increments add up to Q(P)")
-    a2.set_xticks(range(0, 25, 4))
-    a2.legend(loc="upper left", fontsize=8)
-    # (c) treating each hour as its own storm
+    ax.set(xlabel="Time (h)", ylabel="Cumulative depth (in)", xlim=(0, 24.5), ylim=(0, 7.6),
+           title=ts_title("increments add up to Q(P)", cn, lam, total))
+    ax.set_xticks(range(0, 25, 4))
+    ax.legend(loc="upper left", fontsize=8)
+    caption(ax, "Lean: sum_incQ, sum_incQ_eq_Q, sum_incQ_of_dry, total_runoff_indep")
+    save(fig, out, "nrcs_time_series_cumulative")
+
+
+def fig_time_series_shortcut(out):
+    cn, lam, total, s, t, P = time_series_data()
+    dP, dQ = np.diff(P), incQ(P, lam, s)
+    fig, ax = plt.subplots(figsize=(5.2, 4.2))
+    # treating each hour as its own storm
     correct = dQ.sum()
     shortcut = Q(dP, lam, s).sum()
-    a3.bar([0, 1], [correct, shortcut], width=0.6, color=[SERIES[1], SERIES[0]])
+    ax.bar([0, 1], [correct, shortcut], width=0.6, color=[SERIES[1], SERIES[0]])
     for x, v in ((0, correct), (1, shortcut)):
-        a3.text(x, v + 0.05, f"{v:.2f} in", ha="center", va="bottom", fontsize=10)
-    a3.set_xticks([0, 1], ["Σ ΔQ\n(cumulative P)", "Σ Q(ΔP)\n(each hour alone)"])
-    a3.set(ylabel="Total runoff (in)", ylim=(0, correct * 1.25), title="Shortcut underestimates")
-    fig.suptitle(f"Step 6: runoff from a storm time series (CN {cn}, λ = {lam:.2f}, "
-                 f"P = {total:.0f} in in 24 h)", x=0.01, y=1.04, ha="left", fontweight="bold")
-    caption(a1, "Lean: incQ_nonneg_of_monotone, incQ_le_incP, incQ_eq_zero_of_le,\n"
-                "incQ_pos, inc_water_balance")
-    caption(a2, "Lean: sum_incQ, sum_incQ_eq_Q, sum_incQ_of_dry,\ntotal_runoff_indep")
-    caption(a3, "Lean: Q_superadditive,\nsum_Q_incP_le_sum_incQ")
-    save(fig, out, "nrcs_time_series")
+        ax.text(x, v + 0.05, f"{v:.2f} in", ha="center", va="bottom", fontsize=10)
+    ax.set_xticks([0, 1], ["Σ ΔQ\n(cumulative P)", "Σ Q(ΔP)\n(each hour alone)"])
+    ax.set(ylabel="Total runoff (in)", ylim=(0, correct * 1.25),
+           title="Step 6: treating each hour as its own storm\nunderestimates runoff")
+    caption(ax, f"CN {cn}, λ = {lam:.2f}, P = {total:.0f} in in 24 h.\n"
+                "Lean: Q_superadditive, sum_Q_incP_le_sum_incQ")
+    save(fig, out, "nrcs_time_series_shortcut")
 
 
 # --- Step 7: λ = 0.20 versus λ = 0.05 ---------------------------------------------
@@ -377,32 +406,12 @@ def fig_composite_bias(out):
            title="Step 7b: composite CN under- then overestimates")
     ax.legend(loc="lower left", fontsize=8.5, title="half and half, λ = 0.20",
               title_fontsize=8.5)
-    caption(ax, "Below 0: composite CN gives less runoff. As P → ∞ each curve levels off at (1 + λ)(mean S − S(mean CN)) > 0.\n"
+    caption(ax, "Below 0: composite CN gives less runoff. In small storms this is most of the runoff:\n"
+                "for CN 30 + CN 90 at P = 2 in, the composite CN gives about 89 % less.\n"
+                "As P → ∞ each curve levels off at (1 + λ)(mean S − S(mean CN)) > 0.\n"
                 "Lean: composite_CN_le, composite_CN_counterexample, composite_bias_tendsto, "
                 "composite_CN_gt_large_storm")
     save(fig, out, "nrcs_composite_bias")
-
-
-def fig_composite_relative(out):
-    P = np.linspace(0.5, 20, 1200)
-    pb = storm_bound(0.2)
-    fig, ax = plt.subplots(figsize=(6.6, 4.3))
-    ax.axhline(0, color=TEXT_2, lw=0.8)
-    ax.axvline(pb, color=TEXT_2, ls="--", lw=1)
-    for i, (a, b) in enumerate(PAIRS):
-        w = 0.5 * (runoff(P, a, 0.2) + runoff(P, b, 0.2))
-        d = composite_bias(P, a, b)
-        rel = np.where(w > 1e-9, 100 * d / np.maximum(w, 1e-9), np.nan)
-        ax.plot(P, rel, color=SERIES[i], label=f"CN {a} + CN {b}")
-    ax.text(pb + 0.25, -95, f"{pb:.2f} in", fontsize=8.5, color=TEXT_2)
-    ax.set(xlabel="Storm rainfall P (in)", ylabel="Relative error of composite CN (%)",
-           xlim=(0, 20), ylim=(-100, 12),
-           title="Step 7b: the underestimate is largest in small storms")
-    ax.legend(loc="lower right", fontsize=8.5, title="half and half, λ = 0.20",
-              title_fontsize=8.5)
-    caption(ax, "Error = (composite − weighted) / weighted. Lean: composite_CN_le, "
-                "composite_CN_counterexample_12")
-    save(fig, out, "nrcs_composite_relative")
 
 
 def fig_composite_regions(out):
@@ -475,9 +484,9 @@ def fig_composite_flip(out):
 if __name__ == "__main__":
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/NRCS/figures")
     for f in (fig_retention, fig_runoff_curves, fig_water_balance, fig_proportionality,
-              fig_marginal_rate, fig_large_storms, fig_runoff_vs_CN, fig_time_series,
+              fig_marginal_rate, fig_large_storms_F, fig_large_storms_Q, fig_runoff_vs_CN,
+              fig_time_series_hourly, fig_time_series_cumulative, fig_time_series_shortcut,
               fig_lambda_runoff, fig_lambda_equivalent_S, fig_lambda_hawkins_error,
-              fig_composite_bias, fig_composite_relative, fig_composite_regions,
-              fig_composite_flip):
+              fig_composite_bias, fig_composite_regions, fig_composite_flip):
         f(out)
     print(f"Wrote NRCS figures to {out}")

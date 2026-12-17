@@ -5,7 +5,8 @@ One step per working session. A step is **done** when all of these hold:
 1. The Lean file builds and `scripts/check.sh` passes (no `sorry`/`admit`, axiom audit clean).
 2. Every new definition and theorem has a docstring citing its source (standard, chapter, equation).
 3. The module guide `docs/<Module>/README.md` has a plain-English row for every new theorem.
-4. The theorem network is regenerated (`docs/<Module>/network.md` and `.svg`).
+4. The theorem network is regenerated (`docs/<Module>/network.md` and the step pictures
+   `network_<Step>.png`).
 5. Where a formula can be graphed, a figure in `docs/<Module>/figures/` illustrates the step and
    names the theorems it shows.
 6. Esh has reviewed and accepted the step.

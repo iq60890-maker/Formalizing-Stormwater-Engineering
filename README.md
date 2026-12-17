@@ -34,8 +34,9 @@ Details and done conditions for each step: [docs/ROADMAP.md](docs/ROADMAP.md).
 ```
 StormwaterLean/<Module>/*.lean   Lean source, one folder per method
 docs/<Module>/README.md          plain-English guide for hydrologists
-docs/<Module>/network.md/.svg/.png  theorem network (generated)
-docs/<Module>/figures/           graphs of the formulas (generated, PNG + SVG)
+docs/<Module>/network.md         theorem network: diagram + table (generated)
+docs/<Module>/network_<Step>.png one picture of the network per step (generated)
+docs/<Module>/figures/           graphs of the formulas (generated, one PNG per graph)
 docs/ROADMAP.md                  every step with its done condition
 docs/DECISIONS.md                open and settled decisions
 docs/CONVENTIONS.md              how Lean code and docs are written
@@ -57,7 +58,7 @@ lake exe cache get      # downloads prebuilt Mathlib (minutes)
 lake build
 ```
 
-Full check (needs Python 3 with `matplotlib` and `numpy`, and Graphviz for SVG networks):
+Full check (needs Python 3 with `matplotlib` and `numpy`, and Graphviz for the network pictures):
 
 ```bash
 pip install matplotlib numpy

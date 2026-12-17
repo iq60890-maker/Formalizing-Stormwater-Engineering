@@ -493,7 +493,7 @@ graph TD
   NRCS_sum_incQ_of_dry --> NRCS_sum_Q_incP_le_sum_incQ
 ```
 
-![Theorem network](network.svg)
+One picture per step (Lean file): [Basic](network_Basic.png), [Composite](network_Composite.png), [Lambda](network_Lambda.png), [Monotonicity](network_Monotonicity.png), [TimeSeries](network_TimeSeries.png).
 
 ## Declarations
 
