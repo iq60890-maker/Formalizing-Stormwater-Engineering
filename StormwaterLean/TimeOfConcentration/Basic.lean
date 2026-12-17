@@ -1,7 +1,7 @@
 /-
 Time of concentration — Step 1: travel time of a reach and `Tc` as a sum of travel times.
 
-Source: USDA-NRCS, Technical Release 55 (TR-55, 1986), Chapter 3, Eqs. 3-1 and 3-2;
+Source: USDA-NRCS, Technical Release 55 (TR-55, 1986), Chapter 3, p. 3-1, Eqs. 3-1 and 3-2;
         USDA-NRCS, National Engineering Handbook Part 630, Chapter 15.
 
 Units convention (US customary, as in TR-55):

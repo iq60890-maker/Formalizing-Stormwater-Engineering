@@ -2,7 +2,7 @@
 Time of concentration — Step 5: the lag method (NEH 630 Ch. 15) against the segment method
 (TR-55 Ch. 3).
 
-Source: NEH Part 630 Chapter 15, Eqs. 15-3 and 15-4; TR-55 Chapter 3, Eqs. 3-1 to 3-4 and
+Source: NEH Part 630 Chapter 15 (draft 2008), Eqs. 15-2, 15-3a, 15-3b; TR-55 Chapter 3, Eqs. 3-1 to 3-4 and
         Appendix F.
 
 To compare the two we take the lag method's average land slope `Y` (percent) equal to the

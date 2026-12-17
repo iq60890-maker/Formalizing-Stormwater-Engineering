@@ -1,7 +1,8 @@
 /-
 Time of concentration — validation: TR-55 Example 3-1 (Worksheet 3) from the Lean definitions.
 
-Source: USDA-NRCS, TR-55 (1986), Chapter 3, Example 3-1 and its Worksheet 3.
+Source: USDA-NRCS, TR-55 (1986), Chapter 3, Example 3-1 (p. 3-4) and Worksheet 3
+        (Figure 3-2, p. 3-5).
 
 Published inputs and results (hours, rounded to two decimals in TR-55):
 * Segment AB, sheet flow: dense grass `n = 0.24`, `L = 100 ft`, `P₂ = 3.6 in`, `s = 0.01`:
