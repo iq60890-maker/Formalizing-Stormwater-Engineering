@@ -3,6 +3,8 @@
 For each topic folder under StormwaterLean/ (NRCS, TimeOfConcentration, ...) writes
   docs/<Topic>/network.md    Mermaid diagram (renders on GitHub) + declaration table
   docs/<Topic>/network.svg   Graphviz rendering (also .png) (for the paper and website)
+  docs/<Topic>/network_<File>.svg/.png   one image per Lean file (one step), with the
+                              declarations it uses from earlier files shown as grey nodes
 An arrow A -> B means "B is stated or proved using A".
 
 Usage:  python3 scripts/network.py [build/decls.json]
@@ -28,6 +30,16 @@ def short(name: str) -> str:
 
 def node_id(name: str) -> str:
     return name.replace(".", "_").replace("'", "_p")
+
+
+AUTO = {"rec", "recOn", "casesOn", "noConfusion", "noConfusionType", "ctorElim", "elim",
+        "ctorIdx", "brecOn", "below"}
+
+
+def is_auto(d, all_decls):
+    """Compiler-generated companions of an inductive type (recursors, `noConfusion`, ...):
+    still audited for axioms, but left out of the diagrams."""
+    return d["kind"] != "theorem" and short(d["name"]) in AUTO and not d.get("doc")
 
 
 def reduce_edges(decls, names):
@@ -94,6 +106,37 @@ def graphviz(decls, names, out_svg: Path):
                        input=src, text=True, check=True)
 
 
+def graphviz_file(mod_decls, by_name, out_png: Path):
+    """One step's network: the declarations of one Lean file, plus the project
+    declarations from other files that they use directly (grey, dashed)."""
+    if not shutil.which("dot"):
+        return
+    own = {d["name"] for d in mod_decls}
+    red = reduce_edges(mod_decls, own)
+    ext = sorted({x for d in mod_decls for x in d["deps"] if x not in own and x in by_name})
+    g = ['digraph G {', '  rankdir=TB; bgcolor="white";',
+         '  node [fontname="Helvetica", fontsize=11, color="#999999", style=filled];',
+         f'  edge [color="{EDGE}", arrowsize=0.6];']
+    for n in ext:
+        g.append(f'  "{n}" [label="{short(n)}", shape=box, style="rounded,dashed,filled", '
+                 f'fillcolor="#f2f2f2", fontcolor="#666666"];')
+    for d in mod_decls:
+        is_def = d["kind"] == "def"
+        g.append(f'  "{d["name"]}" [label="{("def " if is_def else "") + short(d["name"])}", '
+                 f'shape={"box" if is_def else "box, style=\"rounded,filled\""}, '
+                 f'fillcolor="{DEF_FILL if is_def else THM_FILL}"];')
+    for d in mod_decls:
+        for dep in sorted(red[d["name"]]):
+            g.append(f'  "{dep}" -> "{d["name"]}";')
+        for dep in sorted(x for x in d["deps"] if x in ext):
+            g.append(f'  "{dep}" -> "{d["name"]}" [style=dashed, color="#aaaaaa"];')
+    g.append("}")
+    src = "\n".join(g)
+    for fmt in ("svg", "png"):
+        subprocess.run(["dot", f"-T{fmt}", "-Gdpi=150", "-o", str(out_png.with_suffix("." + fmt))],
+                       input=src, text=True, check=True)
+
+
 def table(decls):
     rows = ["| Declaration | Kind | Source | Uses |", "|---|---|---|---|"]
     for d in decls:
@@ -108,6 +151,8 @@ def main():
     data = json.loads(src.read_text())
     topics = defaultdict(list)
     for d in data["declarations"]:
+        if is_auto(d, data["declarations"]):
+            continue
         topics[topic_of(d["module"])].append(d)
     for topic, decls in sorted(topics.items()):
         names = {d["name"] for d in decls}
@@ -132,6 +177,12 @@ def main():
               ""]
         (outdir / "network.md").write_text("\n".join(md))
         graphviz(decls, names, outdir / "network.svg")
+        by_name = {d["name"]: d for d in data["declarations"]}
+        by_mod = defaultdict(list)
+        for d in decls:
+            by_mod[d["module"]].append(d)
+        for mod, mds in by_mod.items():
+            graphviz_file(mds, by_name, outdir / f"network_{mod.split('.')[-1]}.png")
         print(f"  {topic}: {len(decls)} declarations -> {outdir}/network.md")
 
 
