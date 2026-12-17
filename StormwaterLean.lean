@@ -21,5 +21,9 @@ import StormwaterLean.StageStorage.EndArea
 import StormwaterLean.StageStorage.Prismoidal
 import StormwaterLean.StageStorage.Frustum
 import StormwaterLean.StageStorage.Example
-import StormwaterLean.Outlets.Basic
+import StormwaterLean.Outlets.Orifice
+import StormwaterLean.Outlets.Weir
+import StormwaterLean.Outlets.Submergence
+import StormwaterLean.Outlets.Stages
+import StormwaterLean.Outlets.Example
 import StormwaterLean.Routing.Basic
