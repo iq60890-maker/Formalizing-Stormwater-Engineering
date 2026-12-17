@@ -39,7 +39,13 @@ Status key: ✅ done · 🔜 next · ⬜ planned · ❓ open research question
 
 ## 3. Unit hydrograph (NEH 630 Ch. 16)
 
-Derive the peak rate factor 484; discrete convolution is linear and conserves volume. ⬜
+| Step | Content | Status |
+|---|---|---|
+| 1 | Triangular UH: volume by integration (16A-1), `qp = 2Q/(Tp+Tr)`, `K`, `645.33 = 1936/3`, `PRF = 484` exactly for a 3/8 rising-limb share; 483.4 from `Tr = 1.67 Tp`; PRF decreasing in `Tr/Tp`, below 1290.67 | 🔜 (awaiting review) |
+| 2 | `Tp = ΔD/2 + L`, `L = 0.6 Tc`: `ΔD = (2/15) Tc` (NEH 0.133), `Tp = (2/3) Tc`, `ΔD = 0.2 Tp`; positive `ΔD` needs inflection beyond `5/3 Tp`; `ΔD ≤ 0.25 Tp ⇔ ΔD ≤ (2/7) L`; higher CN ⇒ higher peak (Module 2) | 🔜 (awaiting review) |
+| 3 | Convolution: superposition, proportionality, invariance, impulse response, non-negativity, peak bound, finite length, volume conservation; flood volume = `645.33 · A · Q(P)` with Module 1's increments | 🔜 (awaiting review) |
+| 4 | Table 16-1 and Eq. 16-2 (PRF of the table 483.05); gamma Eq. 16-1 peaks at `t = Tp` with `q = qp` for every `m` | 🔜 (awaiting review) |
+| check | Example 16-1: 43 of 46 flood ordinates exact when rounded, all within 1 ft³/s; peak 2,356 ft³/s at 6.3 h; Figure 16-2 peaks (C2 printed 988, formula 968) | 🔜 (awaiting review) |
 
 ## 4. Stage–storage
 

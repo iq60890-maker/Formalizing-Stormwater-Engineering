@@ -26,10 +26,10 @@ plt.rcParams.update({
 })
 
 
-def save(fig, outdir, name):
-    """Write `name.png` and `name.svg` into `outdir`."""
+def save(fig, outdir, name, formats=("png", "svg")):
+    """Write `name.png` and `name.svg` (or only the given `formats`) into `outdir`."""
     outdir.mkdir(parents=True, exist_ok=True)
-    for ext in ("png", "svg"):
+    for ext in formats:
         fig.savefig(outdir / f"{name}.{ext}", metadata={"Date": None} if ext == "svg" else None)
     plt.close(fig)
 

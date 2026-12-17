@@ -18,6 +18,9 @@ from pathlib import Path
 
 DEF_FILL, THM_FILL, EDGE = "#dbe9fb", "#fde3d5", "#666666"
 
+# Topics whose network images are written as PNG only (no SVG copy), at Eswar's request.
+PNG_ONLY = {"UnitHydrograph"}
+
 
 def topic_of(module: str) -> str:
     parts = module.split(".")
@@ -83,7 +86,7 @@ def mermaid(decls, names):
     return "\n".join(lines)
 
 
-def graphviz(decls, names, out_svg: Path):
+def graphviz(decls, names, out_svg: Path, formats=("svg", "png")):
     if not shutil.which("dot"):
         print("  (graphviz `dot` not found; skipping SVG)")
         return
@@ -101,12 +104,12 @@ def graphviz(decls, names, out_svg: Path):
             g.append(f'  "{dep}" -> "{d["name"]}";')
     g.append("}")
     src = "\n".join(g)
-    for fmt in ("svg", "png"):
+    for fmt in formats:
         subprocess.run(["dot", f"-T{fmt}", "-Gdpi=150", "-o", str(out_svg.with_suffix("." + fmt))],
                        input=src, text=True, check=True)
 
 
-def graphviz_file(mod_decls, by_name, out_png: Path):
+def graphviz_file(mod_decls, by_name, out_png: Path, formats=("svg", "png")):
     """One step's network: the declarations of one Lean file, plus the project
     declarations from other files that they use directly (grey, dashed)."""
     if not shutil.which("dot"):
@@ -132,7 +135,7 @@ def graphviz_file(mod_decls, by_name, out_png: Path):
             g.append(f'  "{dep}" -> "{d["name"]}" [style=dashed, color="#aaaaaa"];')
     g.append("}")
     src = "\n".join(g)
-    for fmt in ("svg", "png"):
+    for fmt in formats:
         subprocess.run(["dot", f"-T{fmt}", "-Gdpi=150", "-o", str(out_png.with_suffix("." + fmt))],
                        input=src, text=True, check=True)
 
@@ -156,6 +159,7 @@ def main():
         topics[topic_of(d["module"])].append(d)
     for topic, decls in sorted(topics.items()):
         names = {d["name"] for d in decls}
+        fmts = ("png",) if topic in PNG_ONLY else ("svg", "png")
         outdir = Path("docs") / topic
         outdir.mkdir(parents=True, exist_ok=True)
         n_thm = sum(d["kind"] == "theorem" for d in decls)
@@ -169,20 +173,20 @@ def main():
               "",
               mermaid(decls, names),
               "",
-              "![Theorem network](network.svg)",
+              f"![Theorem network](network.{fmts[0]})",
               "",
               "## Declarations",
               "",
               table(decls),
               ""]
         (outdir / "network.md").write_text("\n".join(md))
-        graphviz(decls, names, outdir / "network.svg")
+        graphviz(decls, names, outdir / "network.svg", fmts)
         by_name = {d["name"]: d for d in data["declarations"]}
         by_mod = defaultdict(list)
         for d in decls:
             by_mod[d["module"]].append(d)
         for mod, mds in by_mod.items():
-            graphviz_file(mds, by_name, outdir / f"network_{mod.split('.')[-1]}.png")
+            graphviz_file(mds, by_name, outdir / f"network_{mod.split('.')[-1]}.png", fmts)
         print(f"  {topic}: {len(decls)} declarations -> {outdir}/network.md")
 
 
