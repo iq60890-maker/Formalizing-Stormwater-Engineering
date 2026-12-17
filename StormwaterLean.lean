@@ -20,5 +20,6 @@ import StormwaterLean.StageStorage.Basic
 import StormwaterLean.StageStorage.EndArea
 import StormwaterLean.StageStorage.Prismoidal
 import StormwaterLean.StageStorage.Frustum
+import StormwaterLean.StageStorage.Example
 import StormwaterLean.Outlets.Basic
 import StormwaterLean.Routing.Basic
