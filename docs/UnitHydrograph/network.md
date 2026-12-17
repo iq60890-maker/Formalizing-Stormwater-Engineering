@@ -324,7 +324,7 @@ graph TD
   UH_prf_eq_fraction --> UH_fraction_of_prf
 ```
 
-![Theorem network](network.png)
+One picture per step (Lean file): [Convolution](network_Convolution.png), [Dimensionless](network_Dimensionless.png), [Example](network_Example.png), [Timing](network_Timing.png), [Triangular](network_Triangular.png).
 
 ## Declarations
 

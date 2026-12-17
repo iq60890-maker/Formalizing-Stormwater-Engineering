@@ -383,7 +383,7 @@ graph TD
   Tc_sheetV_eq --> Tc_sheetV_strictMono_L
 ```
 
-![Theorem network](network.svg)
+One picture per step (Lean file): [Basic](network_Basic.png), [Compare](network_Compare.png), [Example](network_Example.png), [Kinematic](network_Kinematic.png), [Lag](network_Lag.png), [Manning](network_Manning.png), [SheetFlow](network_SheetFlow.png).
 
 ## Declarations
 

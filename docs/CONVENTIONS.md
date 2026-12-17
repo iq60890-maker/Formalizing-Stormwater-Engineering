@@ -23,11 +23,14 @@
 2. If the step proves a derivation, write the algebra or calculus as numbered steps.
 3. Add or update a figure in `scripts/plots/<module>.py` and name the theorems it illustrates in
    the figure caption.
-4. Run `scripts/check.sh` to regenerate `docs/<Module>/network.md` and `.svg`.
+4. Run `scripts/check.sh` to regenerate `docs/<Module>/network.md` and the step pictures
+   `docs/<Module>/network_<Step>.png`.
 5. Update the status in `docs/ROADMAP.md` and `README.md`.
 
 ## Figures
 
 - Same formulas as the Lean definitions, written as small Python functions with the Lean name.
-- Shared style in `scripts/plots/style.py`: fixed colour order, light background, PNG + SVG.
+- Shared style in `scripts/plots/style.py`: fixed colour order, light background, PNG only.
+- One graph per image: no multi-panel figures, and never the same graph twice (in another
+  format, or in other units).
 - Every figure caption lists the Lean theorems it illustrates.

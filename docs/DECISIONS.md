@@ -19,10 +19,10 @@ recommendation; Esh decides; the outcome is recorded here.
 |---|---|
 | Mathlib pinned to tag `v4.37.0-rc2` instead of `master` | Reproducible builds: `master` moves daily and can break proofs. Upgrade deliberately. |
 | Module folders: NRCS, TimeOfConcentration, UnitHydrograph, StageStorage, Outlets, Routing | Mirrors the planned order of work |
-| Figures with matplotlib (PNG + SVG), networks with Graphviz + Mermaid | Works offline, SVG is reusable for the paper and website |
+| Figures with matplotlib, networks with Graphviz + Mermaid | Works offline. Output format: see Settled, 2026-12-17 |
 
 ## Settled
 
 | Date | Decision |
 |---|---|
-| (none yet) | |
+| 2026-12-17 | **One file per graph, no repeats.** Each figure and each step's theorem network is saved once, as a PNG; no SVG copies. One graph per image (no multi-panel PNGs). No whole-module network picture, since it only repeated the step pictures; the module network is the Mermaid diagram and table in `network.md`. The relative-error composite-CN figure was dropped as a repeat of the absolute-error one. |
