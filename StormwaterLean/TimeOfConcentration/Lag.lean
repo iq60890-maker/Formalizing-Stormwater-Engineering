@@ -1,10 +1,14 @@
 /-
 Time of concentration — Step 4: the NRCS watershed lag method.
 
-Source: USDA-NRCS, National Engineering Handbook Part 630, Chapter 15 (2010),
-        Eq. 15-4 (watershed lag) and Eq. 15-3 (`L = 0.6 Tc`).
+Source: USDA-NRCS, National Engineering Handbook Part 630, Chapter 15 (draft, October 2008),
+        p. 15-3, Eq. 15-3a (watershed lag) and Eq. 15-3b (`Tc` form); p. 15-2, Eq. 15-2
+        (`L = 0.6 Tc`).
 
   `L = ℓ^0.8 (S + 1)^0.7 / (1900 Y^0.5)`,   `Tc = L / 0.6`
+
+NEH 630 (p. 15-4) says a CN below 50 or above 95 should not be used in Eqs. 15-3a/b. The
+theorems below hold for every valid CN (`0 < CN ≤ 100`), so they cover that range and more.
 
 Units (US customary, as in NEH 630): lag `L` and `Tc` in hours, `ℓ` the flow length in ft,
 `Y` the average watershed land slope in percent, `S` the potential maximum retention in inches,
@@ -17,21 +21,22 @@ namespace Tc
 
 open Real
 
-/-- Watershed lag in hours (NEH 630 Eq. 15-4): `L = ℓ^0.8 (S+1)^0.7 / (1900 Y^0.5)`,
+/-- Watershed lag in hours (NEH 630 Eq. 15-3a): `L = ℓ^0.8 (S+1)^0.7 / (1900 Y^0.5)`,
 with `ℓ` the flow length (ft), `S` the retention (in) and `Y` the land slope (percent). -/
 noncomputable def lag (ℓ S Y : ℝ) : ℝ := ℓ ^ (0.8 : ℝ) * (S + 1) ^ (0.7 : ℝ) / (1900 * Y ^ (0.5 : ℝ))
 
-/-- Time of concentration from the lag method (NEH 630 Eq. 15-3): `Tc = L / 0.6`. -/
+/-- Time of concentration from the lag method (NEH 630 Eq. 15-2): `Tc = L / 0.6`. -/
 noncomputable def lagTc (ℓ S Y : ℝ) : ℝ := lag ℓ S Y / 0.6
 
 /-- Lag-method `Tc` from the curve number, through Module 1's `S = 1000/CN − 10`. -/
 noncomputable def lagTcCN (ℓ CN Y : ℝ) : ℝ := lagTc ℓ (NRCS.S CN) Y
 
-/-- Lag is 0.6 of the time of concentration (NEH 630 Eq. 15-3). -/
+/-- Lag is 0.6 of the time of concentration (NEH 630 Eq. 15-2). -/
 theorem lag_eq_mul_lagTc (ℓ S Y : ℝ) : lag ℓ S Y = 0.6 * lagTc ℓ S Y := by
   unfold lagTc; ring
 
-/-- Closed form: `Tc = ℓ^0.8 (S+1)^0.7 / (1140 Y^0.5)`, since `0.6 × 1900 = 1140`. -/
+/-- Closed form: `Tc = ℓ^0.8 (S+1)^0.7 / (1140 Y^0.5)`, since `0.6 × 1900 = 1140`.
+This is NEH 630 Eq. 15-3b, as printed. -/
 theorem lagTc_eq (ℓ S Y : ℝ) :
     lagTc ℓ S Y = ℓ ^ (0.8 : ℝ) * (S + 1) ^ (0.7 : ℝ) / (1140 * Y ^ (0.5 : ℝ)) := by
   unfold lagTc lag

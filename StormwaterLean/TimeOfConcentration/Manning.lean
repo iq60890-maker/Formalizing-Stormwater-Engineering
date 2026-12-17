@@ -1,8 +1,10 @@
 /-
 Time of concentration — Step 3: shallow concentrated flow and open channel flow (Manning).
 
-Source: USDA-NRCS, TR-55 (1986), Chapter 3, Eq. 3-4 (Manning's equation) and Figure 3-1;
-        TR-55 Appendix F, Eqs. F-1 (unpaved) and F-2 (paved): `V = 16.1345 √s`, `V = 20.3282 √s`.
+Source: USDA-NRCS, TR-55 (1986), Chapter 3, p. 3-4, Eq. 3-4 (Manning's equation) and Figure 3-1;
+        TR-55 Appendix F, p. F-1 (unnumbered equations for Figure 3-1):
+        unpaved `V = 16.1345 √s`, paved `V = 20.3282 √s`. NEH 630 Ch. 15 (draft 2008),
+        Table 15-2, p. 15-5, repeats them (printing the paved constant as 20.328).
 
 Units (US customary, as in TR-55): velocity `V` in ft/s, hydraulic radius `R` in ft,
 slope `s` in ft/ft, Manning's `n` dimensionless, lengths in ft, times in hours.
@@ -64,10 +66,10 @@ theorem channelTt_scale_s {n R s L k : ℝ} (hk : 0 < k) (hn : 0 < n) (hR : 0 < 
 
 /-! ## Shallow concentrated flow (TR-55 Figure 3-1, Appendix F) -/
 
-/-- Shallow concentrated flow velocity, unpaved surface (TR-55 Eq. F-1), ft/s: `V = 16.1345 √s`. -/
+/-- Shallow concentrated flow velocity, unpaved surface (TR-55 Appendix F, p. F-1), ft/s: `V = 16.1345 √s`. -/
 noncomputable def shallowVUnpaved (s : ℝ) : ℝ := 16.1345 * √s
 
-/-- Shallow concentrated flow velocity, paved surface (TR-55 Eq. F-2), ft/s: `V = 20.3282 √s`. -/
+/-- Shallow concentrated flow velocity, paved surface (TR-55 Appendix F, p. F-1), ft/s: `V = 20.3282 √s`. -/
 noncomputable def shallowVPaved (s : ℝ) : ℝ := 20.3282 * √s
 
 /-- Shallow concentrated flow velocity, choosing the paved or unpaved curve of Figure 3-1. -/

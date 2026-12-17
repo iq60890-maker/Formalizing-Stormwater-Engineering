@@ -433,15 +433,15 @@ graph TD
 | `Tc.agreeCN` | def | [StormwaterLean/TimeOfConcentration/Compare.lean:258](../../StormwaterLean/TimeOfConcentration/Compare.lean#L258) | `agreeS` |
 | `Tc.agreeS_nonneg_iff` | theorem | [StormwaterLean/TimeOfConcentration/Compare.lean:261](../../StormwaterLean/TimeOfConcentration/Compare.lean#L261) | `agreeS`, `lagTcCN`, `lagTcCN_100` |
 | `Tc.agreeCN_spec` | theorem | [StormwaterLean/TimeOfConcentration/Compare.lean:284](../../StormwaterLean/TimeOfConcentration/Compare.lean#L284) | `CN_eq_of_S`, `S`, `S_nonneg`, `agreeCN`, `agreeS`, `agreeS_nonneg_iff`, `lagTc`, `lagTcCN`, `lagTc_eq_iff_agreeS` |
-| `Tc.rpow_frac_bounds` | theorem | [StormwaterLean/TimeOfConcentration/Example.lean:25](../../StormwaterLean/TimeOfConcentration/Example.lean#L25) | none |
-| `Tc.sqrt_bounds` | theorem | [StormwaterLean/TimeOfConcentration/Example.lean:45](../../StormwaterLean/TimeOfConcentration/Example.lean#L45) | none |
-| `Tc.sqrt_001` | theorem | [StormwaterLean/TimeOfConcentration/Example.lean:52](../../StormwaterLean/TimeOfConcentration/Example.lean#L52) | none |
-| `Tc.example31_sheet` | theorem | [StormwaterLean/TimeOfConcentration/Example.lean:57](../../StormwaterLean/TimeOfConcentration/Example.lean#L57) | `rpow_frac_bounds`, `sheetTt`, `sheetTt_eq_manning_ratio`, `sqrt_001`, `sqrt_bounds` |
-| `Tc.example31_shallow` | theorem | [StormwaterLean/TimeOfConcentration/Example.lean:73](../../StormwaterLean/TimeOfConcentration/Example.lean#L73) | `Tt`, `shallowTt`, `shallowV`, `shallowVPaved`, `shallowVUnpaved`, `sqrt_001` |
-| `Tc.example31_channel_V` | theorem | [StormwaterLean/TimeOfConcentration/Example.lean:83](../../StormwaterLean/TimeOfConcentration/Example.lean#L83) | `manningV`, `rpow_frac_bounds`, `sqrt_bounds` |
-| `Tc.example31_channel` | theorem | [StormwaterLean/TimeOfConcentration/Example.lean:99](../../StormwaterLean/TimeOfConcentration/Example.lean#L99) | `Tt`, `channelTt`, `example31_channel_V`, `manningV` |
-| `Tc.example31Path` | def | [StormwaterLean/TimeOfConcentration/Example.lean:111](../../StormwaterLean/TimeOfConcentration/Example.lean#L111) | `Segment`, `channel`, `shallow`, `sheet` |
-| `Tc.example31_Tc` | theorem | [StormwaterLean/TimeOfConcentration/Example.lean:116](../../StormwaterLean/TimeOfConcentration/Example.lean#L116) | `Segment`, `channel`, `shallow`, `sheet`, `time`, `channelTt`, `example31Path`, `example31_channel`, `example31_shallow`, `example31_sheet`, `pathTc`, `shallowTt`, `shallowV`, `sheetTt` |
+| `Tc.rpow_frac_bounds` | theorem | [StormwaterLean/TimeOfConcentration/Example.lean:26](../../StormwaterLean/TimeOfConcentration/Example.lean#L26) | none |
+| `Tc.sqrt_bounds` | theorem | [StormwaterLean/TimeOfConcentration/Example.lean:46](../../StormwaterLean/TimeOfConcentration/Example.lean#L46) | none |
+| `Tc.sqrt_001` | theorem | [StormwaterLean/TimeOfConcentration/Example.lean:53](../../StormwaterLean/TimeOfConcentration/Example.lean#L53) | none |
+| `Tc.example31_sheet` | theorem | [StormwaterLean/TimeOfConcentration/Example.lean:58](../../StormwaterLean/TimeOfConcentration/Example.lean#L58) | `rpow_frac_bounds`, `sheetTt`, `sheetTt_eq_manning_ratio`, `sqrt_001`, `sqrt_bounds` |
+| `Tc.example31_shallow` | theorem | [StormwaterLean/TimeOfConcentration/Example.lean:74](../../StormwaterLean/TimeOfConcentration/Example.lean#L74) | `Tt`, `shallowTt`, `shallowV`, `shallowVPaved`, `shallowVUnpaved`, `sqrt_001` |
+| `Tc.example31_channel_V` | theorem | [StormwaterLean/TimeOfConcentration/Example.lean:84](../../StormwaterLean/TimeOfConcentration/Example.lean#L84) | `manningV`, `rpow_frac_bounds`, `sqrt_bounds` |
+| `Tc.example31_channel` | theorem | [StormwaterLean/TimeOfConcentration/Example.lean:100](../../StormwaterLean/TimeOfConcentration/Example.lean#L100) | `Tt`, `channelTt`, `example31_channel_V`, `manningV` |
+| `Tc.example31Path` | def | [StormwaterLean/TimeOfConcentration/Example.lean:112](../../StormwaterLean/TimeOfConcentration/Example.lean#L112) | `Segment`, `channel`, `shallow`, `sheet` |
+| `Tc.example31_Tc` | theorem | [StormwaterLean/TimeOfConcentration/Example.lean:117](../../StormwaterLean/TimeOfConcentration/Example.lean#L117) | `Segment`, `channel`, `shallow`, `sheet`, `time`, `channelTt`, `example31Path`, `example31_channel`, `example31_shallow`, `example31_sheet`, `pathTc`, `shallowTt`, `shallowV`, `sheetTt` |
 | `Tc.kwDepth` | def | [StormwaterLean/TimeOfConcentration/Kinematic.lean:32](../../StormwaterLean/TimeOfConcentration/Kinematic.lean#L32) | none |
 | `Tc.kwDepth_discharge` | theorem | [StormwaterLean/TimeOfConcentration/Kinematic.lean:36](../../StormwaterLean/TimeOfConcentration/Kinematic.lean#L36) | `kwDepth` |
 | `Tc.kwCelerity` | def | [StormwaterLean/TimeOfConcentration/Kinematic.lean:45](../../StormwaterLean/TimeOfConcentration/Kinematic.lean#L45) | `kwDepth` |
@@ -454,68 +454,68 @@ graph TD
 | `Tc.kwTe_strictMono_n` | theorem | [StormwaterLean/TimeOfConcentration/Kinematic.lean:107](../../StormwaterLean/TimeOfConcentration/Kinematic.lean#L107) | `kwTe`, `kwTe_eq` |
 | `Tc.kwTe_strictAnti_s` | theorem | [StormwaterLean/TimeOfConcentration/Kinematic.lean:115](../../StormwaterLean/TimeOfConcentration/Kinematic.lean#L115) | `kwTe`, `kwTe_eq` |
 | `Tc.kwTe_scale_L` | theorem | [StormwaterLean/TimeOfConcentration/Kinematic.lean:124](../../StormwaterLean/TimeOfConcentration/Kinematic.lean#L124) | `kwTe`, `kwTe_eq` |
-| `Tc.lag` | def | [StormwaterLean/TimeOfConcentration/Lag.lean:20](../../StormwaterLean/TimeOfConcentration/Lag.lean#L20) | none |
-| `Tc.lagTc` | def | [StormwaterLean/TimeOfConcentration/Lag.lean:24](../../StormwaterLean/TimeOfConcentration/Lag.lean#L24) | `lag` |
-| `Tc.lagTcCN` | def | [StormwaterLean/TimeOfConcentration/Lag.lean:27](../../StormwaterLean/TimeOfConcentration/Lag.lean#L27) | `S`, `lagTc` |
-| `Tc.lag_eq_mul_lagTc` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:30](../../StormwaterLean/TimeOfConcentration/Lag.lean#L30) | `lag`, `lagTc` |
-| `Tc.lagTc_eq` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:34](../../StormwaterLean/TimeOfConcentration/Lag.lean#L34) | `lag`, `lagTc` |
-| `Tc.lagTc_pos` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:41](../../StormwaterLean/TimeOfConcentration/Lag.lean#L41) | `lagTc`, `lagTc_eq` |
-| `Tc.lagTc_strictMono_ℓ` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:48](../../StormwaterLean/TimeOfConcentration/Lag.lean#L48) | `lagTc`, `lagTc_eq` |
-| `Tc.lagTc_strictMono_S` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:55](../../StormwaterLean/TimeOfConcentration/Lag.lean#L55) | `lagTc`, `lagTc_eq` |
-| `Tc.lagTc_strictAnti_Y` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:63](../../StormwaterLean/TimeOfConcentration/Lag.lean#L63) | `lagTc`, `lagTc_eq` |
-| `Tc.lagTc_scale_ℓ` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:71](../../StormwaterLean/TimeOfConcentration/Lag.lean#L71) | `lagTc`, `lagTc_eq` |
-| `Tc.lagTc_scale_Y` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:77](../../StormwaterLean/TimeOfConcentration/Lag.lean#L77) | `lagTc`, `lagTc_eq` |
-| `Tc.S_add_one_eq` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:87](../../StormwaterLean/TimeOfConcentration/Lag.lean#L87) | `S` |
-| `Tc.one_le_S_add_one` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:93](../../StormwaterLean/TimeOfConcentration/Lag.lean#L93) | `S`, `S_nonneg` |
-| `Tc.lagTcCN_pos` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:98](../../StormwaterLean/TimeOfConcentration/Lag.lean#L98) | `S`, `lagTcCN`, `lagTc_pos`, `one_le_S_add_one` |
-| `Tc.lagTcCN_strictAnti` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:103](../../StormwaterLean/TimeOfConcentration/Lag.lean#L103) | `S`, `S_strictAnti`, `lagTcCN`, `lagTc_strictMono_S`, `one_le_S_add_one` |
-| `Tc.lagTcCN_100` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:111](../../StormwaterLean/TimeOfConcentration/Lag.lean#L111) | `S`, `lagTc`, `lagTcCN`, `lagTc_eq` |
-| `Tc.lagTcCN_ge_100` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:117](../../StormwaterLean/TimeOfConcentration/Lag.lean#L117) | `S`, `lagTc`, `lagTcCN`, `lagTcCN_100`, `lagTc_eq`, `one_le_S_add_one` |
-| `Tc.manningV` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:18](../../StormwaterLean/TimeOfConcentration/Manning.lean#L18) | none |
-| `Tc.manningV_pos` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:22](../../StormwaterLean/TimeOfConcentration/Manning.lean#L22) | `manningV` |
-| `Tc.manningV_strictMono_R` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:26](../../StormwaterLean/TimeOfConcentration/Manning.lean#L26) | `manningV` |
-| `Tc.manningV_strictAnti_n` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:32](../../StormwaterLean/TimeOfConcentration/Manning.lean#L32) | `manningV` |
-| `Tc.manningV_strictMono_s` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:38](../../StormwaterLean/TimeOfConcentration/Manning.lean#L38) | `manningV` |
-| `Tc.manningV_scale_s` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:44](../../StormwaterLean/TimeOfConcentration/Manning.lean#L44) | `manningV` |
-| `Tc.channelTt` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:51](../../StormwaterLean/TimeOfConcentration/Manning.lean#L51) | `Tt`, `manningV` |
-| `Tc.channelTt_pos` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:54](../../StormwaterLean/TimeOfConcentration/Manning.lean#L54) | `Tt_pos`, `channelTt`, `manningV`, `manningV_pos` |
-| `Tc.channelTt_scale_s` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:59](../../StormwaterLean/TimeOfConcentration/Manning.lean#L59) | `Tt`, `Tt_scale_V`, `channelTt`, `manningV`, `manningV_pos`, `manningV_scale_s` |
-| `Tc.shallowVUnpaved` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:67](../../StormwaterLean/TimeOfConcentration/Manning.lean#L67) | none |
-| `Tc.shallowVPaved` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:70](../../StormwaterLean/TimeOfConcentration/Manning.lean#L70) | none |
-| `Tc.shallowV` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:73](../../StormwaterLean/TimeOfConcentration/Manning.lean#L73) | `shallowVPaved`, `shallowVUnpaved` |
-| `Tc.shallowK` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:77](../../StormwaterLean/TimeOfConcentration/Manning.lean#L77) | none |
-| `Tc.shallowV_eq` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:80](../../StormwaterLean/TimeOfConcentration/Manning.lean#L80) | `shallowK`, `shallowV`, `shallowVPaved`, `shallowVUnpaved` |
-| `Tc.shallowK_pos` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:84](../../StormwaterLean/TimeOfConcentration/Manning.lean#L84) | `shallowK` |
-| `Tc.shallowV_pos` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:88](../../StormwaterLean/TimeOfConcentration/Manning.lean#L88) | `shallowK`, `shallowK_pos`, `shallowV`, `shallowV_eq` |
-| `Tc.shallowV_strictMono_s` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:94](../../StormwaterLean/TimeOfConcentration/Manning.lean#L94) | `shallowK`, `shallowK_pos`, `shallowV`, `shallowV_eq` |
-| `Tc.shallowV_paved_gt_unpaved` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:101](../../StormwaterLean/TimeOfConcentration/Manning.lean#L101) | `shallowVPaved`, `shallowVUnpaved` |
-| `Tc.shallowV_paved_ratio` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:109](../../StormwaterLean/TimeOfConcentration/Manning.lean#L109) | `shallowVPaved`, `shallowVUnpaved` |
-| `Tc.shallowTt` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:115](../../StormwaterLean/TimeOfConcentration/Manning.lean#L115) | `Tt`, `shallowV` |
-| `Tc.shallowTt_pos` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:118](../../StormwaterLean/TimeOfConcentration/Manning.lean#L118) | `Tt_pos`, `shallowTt`, `shallowV`, `shallowV_pos` |
-| `Tc.shallowTt_scale_s` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:123](../../StormwaterLean/TimeOfConcentration/Manning.lean#L123) | `Tt`, `Tt_scale_V`, `shallowK`, `shallowTt`, `shallowV`, `shallowV_eq`, `shallowV_pos` |
-| `Tc.rpow_two_thirds_cube` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:138](../../StormwaterLean/TimeOfConcentration/Manning.lean#L138) | none |
-| `Tc.rpow_04_bounds` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:143](../../StormwaterLean/TimeOfConcentration/Manning.lean#L143) | `rpow_two_thirds_cube` |
-| `Tc.rpow_02_bounds` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:161](../../StormwaterLean/TimeOfConcentration/Manning.lean#L161) | `rpow_two_thirds_cube` |
-| `Tc.manningVk` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:179](../../StormwaterLean/TimeOfConcentration/Manning.lean#L179) | `manningV` |
-| `Tc.manningV_eq_k` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:182](../../StormwaterLean/TimeOfConcentration/Manning.lean#L182) | `manningV`, `manningVk` |
-| `Tc.unpaved_coeff_eq_manning_1486` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:185](../../StormwaterLean/TimeOfConcentration/Manning.lean#L185) | `manningV`, `manningVk`, `rpow_04_bounds` |
-| `Tc.paved_coeff_eq_manning_1486` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:197](../../StormwaterLean/TimeOfConcentration/Manning.lean#L197) | `manningV`, `manningVk`, `rpow_02_bounds` |
-| `Tc.unpaved_coeff_with_149` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:209](../../StormwaterLean/TimeOfConcentration/Manning.lean#L209) | `manningV`, `rpow_04_bounds` |
-| `Tc.paved_coeff_with_149` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:220](../../StormwaterLean/TimeOfConcentration/Manning.lean#L220) | `manningV`, `rpow_02_bounds` |
-| `Tc.Segment` | inductive | [StormwaterLean/TimeOfConcentration/Manning.lean:232](../../StormwaterLean/TimeOfConcentration/Manning.lean#L232) | `channel`, `shallow`, `sheet` |
-| `Tc.Segment.sheet` | constructor | [StormwaterLean/TimeOfConcentration/Manning.lean:234](../../StormwaterLean/TimeOfConcentration/Manning.lean#L234) | `Segment` |
-| `Tc.Segment.shallow` | constructor | [StormwaterLean/TimeOfConcentration/Manning.lean:236](../../StormwaterLean/TimeOfConcentration/Manning.lean#L236) | `Segment` |
-| `Tc.Segment.channel` | constructor | [StormwaterLean/TimeOfConcentration/Manning.lean:238](../../StormwaterLean/TimeOfConcentration/Manning.lean#L238) | `Segment` |
-| `Tc.Segment.time` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:243](../../StormwaterLean/TimeOfConcentration/Manning.lean#L243) | `Segment`, `casesOn`, `channel`, `shallow`, `sheet`, `channelTt`, `shallowTt`, `sheetTt` |
-| `Tc.Segment.Valid` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:249](../../StormwaterLean/TimeOfConcentration/Manning.lean#L249) | `Segment`, `casesOn`, `channel`, `shallow`, `sheet`, `time` |
-| `Tc.Segment.scaleSlope` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:255](../../StormwaterLean/TimeOfConcentration/Manning.lean#L255) | `Segment`, `casesOn`, `channel`, `shallow`, `sheet`, `time` |
-| `Tc.Segment.time_pos` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:261](../../StormwaterLean/TimeOfConcentration/Manning.lean#L261) | `Segment`, `Valid`, `casesOn`, `channel`, `shallow`, `sheet`, `time`, `channelTt_pos`, `shallowTt_pos`, `sheetTt_pos` |
-| `Tc.Segment.time_scaleSlope_bounds` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:267](../../StormwaterLean/TimeOfConcentration/Manning.lean#L267) | `Segment`, `Valid`, `casesOn`, `channel`, `scaleSlope`, `shallow`, `sheet`, `time`, `channelTt`, `channelTt_pos`, `channelTt_scale_s`, `shallowTt`, `shallowTt_pos`, `shallowTt_scale_s`, `sheetTt`, `sheetTt_pos`, `sheetTt_scale_s` |
-| `Tc.pathTc` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:312](../../StormwaterLean/TimeOfConcentration/Manning.lean#L312) | `Segment`, `time`, `TcSum` |
-| `Tc.pathTc_append` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:316](../../StormwaterLean/TimeOfConcentration/Manning.lean#L316) | `Segment`, `time`, `TcSum`, `TcSum_append`, `pathTc` |
-| `Tc.pathTc_pos` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:320](../../StormwaterLean/TimeOfConcentration/Manning.lean#L320) | `Segment`, `Valid`, `time`, `time_pos`, `TcSum_pos`, `pathTc` |
-| `Tc.pathTc_scaleSlope_bounds` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:327](../../StormwaterLean/TimeOfConcentration/Manning.lean#L327) | `Segment`, `Valid`, `scaleSlope`, `time`, `time_scaleSlope_bounds`, `TcSum`, `TcSum_map_le`, `TcSum_map_mul`, `pathTc` |
-| `Tc.pathTc_scaleSlope_le` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:338](../../StormwaterLean/TimeOfConcentration/Manning.lean#L338) | `Segment`, `Valid`, `scaleSlope`, `time`, `TcSum`, `pathTc`, `pathTc_pos`, `pathTc_scaleSlope_bounds` |
+| `Tc.lag` | def | [StormwaterLean/TimeOfConcentration/Lag.lean:24](../../StormwaterLean/TimeOfConcentration/Lag.lean#L24) | none |
+| `Tc.lagTc` | def | [StormwaterLean/TimeOfConcentration/Lag.lean:28](../../StormwaterLean/TimeOfConcentration/Lag.lean#L28) | `lag` |
+| `Tc.lagTcCN` | def | [StormwaterLean/TimeOfConcentration/Lag.lean:31](../../StormwaterLean/TimeOfConcentration/Lag.lean#L31) | `S`, `lagTc` |
+| `Tc.lag_eq_mul_lagTc` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:34](../../StormwaterLean/TimeOfConcentration/Lag.lean#L34) | `lag`, `lagTc` |
+| `Tc.lagTc_eq` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:38](../../StormwaterLean/TimeOfConcentration/Lag.lean#L38) | `lag`, `lagTc` |
+| `Tc.lagTc_pos` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:46](../../StormwaterLean/TimeOfConcentration/Lag.lean#L46) | `lagTc`, `lagTc_eq` |
+| `Tc.lagTc_strictMono_ℓ` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:53](../../StormwaterLean/TimeOfConcentration/Lag.lean#L53) | `lagTc`, `lagTc_eq` |
+| `Tc.lagTc_strictMono_S` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:60](../../StormwaterLean/TimeOfConcentration/Lag.lean#L60) | `lagTc`, `lagTc_eq` |
+| `Tc.lagTc_strictAnti_Y` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:68](../../StormwaterLean/TimeOfConcentration/Lag.lean#L68) | `lagTc`, `lagTc_eq` |
+| `Tc.lagTc_scale_ℓ` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:76](../../StormwaterLean/TimeOfConcentration/Lag.lean#L76) | `lagTc`, `lagTc_eq` |
+| `Tc.lagTc_scale_Y` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:82](../../StormwaterLean/TimeOfConcentration/Lag.lean#L82) | `lagTc`, `lagTc_eq` |
+| `Tc.S_add_one_eq` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:92](../../StormwaterLean/TimeOfConcentration/Lag.lean#L92) | `S` |
+| `Tc.one_le_S_add_one` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:98](../../StormwaterLean/TimeOfConcentration/Lag.lean#L98) | `S`, `S_nonneg` |
+| `Tc.lagTcCN_pos` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:103](../../StormwaterLean/TimeOfConcentration/Lag.lean#L103) | `S`, `lagTcCN`, `lagTc_pos`, `one_le_S_add_one` |
+| `Tc.lagTcCN_strictAnti` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:108](../../StormwaterLean/TimeOfConcentration/Lag.lean#L108) | `S`, `S_strictAnti`, `lagTcCN`, `lagTc_strictMono_S`, `one_le_S_add_one` |
+| `Tc.lagTcCN_100` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:116](../../StormwaterLean/TimeOfConcentration/Lag.lean#L116) | `S`, `lagTc`, `lagTcCN`, `lagTc_eq` |
+| `Tc.lagTcCN_ge_100` | theorem | [StormwaterLean/TimeOfConcentration/Lag.lean:122](../../StormwaterLean/TimeOfConcentration/Lag.lean#L122) | `S`, `lagTc`, `lagTcCN`, `lagTcCN_100`, `lagTc_eq`, `one_le_S_add_one` |
+| `Tc.manningV` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:20](../../StormwaterLean/TimeOfConcentration/Manning.lean#L20) | none |
+| `Tc.manningV_pos` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:24](../../StormwaterLean/TimeOfConcentration/Manning.lean#L24) | `manningV` |
+| `Tc.manningV_strictMono_R` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:28](../../StormwaterLean/TimeOfConcentration/Manning.lean#L28) | `manningV` |
+| `Tc.manningV_strictAnti_n` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:34](../../StormwaterLean/TimeOfConcentration/Manning.lean#L34) | `manningV` |
+| `Tc.manningV_strictMono_s` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:40](../../StormwaterLean/TimeOfConcentration/Manning.lean#L40) | `manningV` |
+| `Tc.manningV_scale_s` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:46](../../StormwaterLean/TimeOfConcentration/Manning.lean#L46) | `manningV` |
+| `Tc.channelTt` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:53](../../StormwaterLean/TimeOfConcentration/Manning.lean#L53) | `Tt`, `manningV` |
+| `Tc.channelTt_pos` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:56](../../StormwaterLean/TimeOfConcentration/Manning.lean#L56) | `Tt_pos`, `channelTt`, `manningV`, `manningV_pos` |
+| `Tc.channelTt_scale_s` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:61](../../StormwaterLean/TimeOfConcentration/Manning.lean#L61) | `Tt`, `Tt_scale_V`, `channelTt`, `manningV`, `manningV_pos`, `manningV_scale_s` |
+| `Tc.shallowVUnpaved` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:69](../../StormwaterLean/TimeOfConcentration/Manning.lean#L69) | none |
+| `Tc.shallowVPaved` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:72](../../StormwaterLean/TimeOfConcentration/Manning.lean#L72) | none |
+| `Tc.shallowV` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:75](../../StormwaterLean/TimeOfConcentration/Manning.lean#L75) | `shallowVPaved`, `shallowVUnpaved` |
+| `Tc.shallowK` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:79](../../StormwaterLean/TimeOfConcentration/Manning.lean#L79) | none |
+| `Tc.shallowV_eq` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:82](../../StormwaterLean/TimeOfConcentration/Manning.lean#L82) | `shallowK`, `shallowV`, `shallowVPaved`, `shallowVUnpaved` |
+| `Tc.shallowK_pos` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:86](../../StormwaterLean/TimeOfConcentration/Manning.lean#L86) | `shallowK` |
+| `Tc.shallowV_pos` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:90](../../StormwaterLean/TimeOfConcentration/Manning.lean#L90) | `shallowK`, `shallowK_pos`, `shallowV`, `shallowV_eq` |
+| `Tc.shallowV_strictMono_s` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:96](../../StormwaterLean/TimeOfConcentration/Manning.lean#L96) | `shallowK`, `shallowK_pos`, `shallowV`, `shallowV_eq` |
+| `Tc.shallowV_paved_gt_unpaved` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:103](../../StormwaterLean/TimeOfConcentration/Manning.lean#L103) | `shallowVPaved`, `shallowVUnpaved` |
+| `Tc.shallowV_paved_ratio` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:111](../../StormwaterLean/TimeOfConcentration/Manning.lean#L111) | `shallowVPaved`, `shallowVUnpaved` |
+| `Tc.shallowTt` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:117](../../StormwaterLean/TimeOfConcentration/Manning.lean#L117) | `Tt`, `shallowV` |
+| `Tc.shallowTt_pos` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:120](../../StormwaterLean/TimeOfConcentration/Manning.lean#L120) | `Tt_pos`, `shallowTt`, `shallowV`, `shallowV_pos` |
+| `Tc.shallowTt_scale_s` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:125](../../StormwaterLean/TimeOfConcentration/Manning.lean#L125) | `Tt`, `Tt_scale_V`, `shallowK`, `shallowTt`, `shallowV`, `shallowV_eq`, `shallowV_pos` |
+| `Tc.rpow_two_thirds_cube` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:140](../../StormwaterLean/TimeOfConcentration/Manning.lean#L140) | none |
+| `Tc.rpow_04_bounds` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:145](../../StormwaterLean/TimeOfConcentration/Manning.lean#L145) | `rpow_two_thirds_cube` |
+| `Tc.rpow_02_bounds` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:163](../../StormwaterLean/TimeOfConcentration/Manning.lean#L163) | `rpow_two_thirds_cube` |
+| `Tc.manningVk` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:181](../../StormwaterLean/TimeOfConcentration/Manning.lean#L181) | `manningV` |
+| `Tc.manningV_eq_k` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:184](../../StormwaterLean/TimeOfConcentration/Manning.lean#L184) | `manningV`, `manningVk` |
+| `Tc.unpaved_coeff_eq_manning_1486` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:187](../../StormwaterLean/TimeOfConcentration/Manning.lean#L187) | `manningV`, `manningVk`, `rpow_04_bounds` |
+| `Tc.paved_coeff_eq_manning_1486` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:199](../../StormwaterLean/TimeOfConcentration/Manning.lean#L199) | `manningV`, `manningVk`, `rpow_02_bounds` |
+| `Tc.unpaved_coeff_with_149` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:211](../../StormwaterLean/TimeOfConcentration/Manning.lean#L211) | `manningV`, `rpow_04_bounds` |
+| `Tc.paved_coeff_with_149` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:222](../../StormwaterLean/TimeOfConcentration/Manning.lean#L222) | `manningV`, `rpow_02_bounds` |
+| `Tc.Segment` | inductive | [StormwaterLean/TimeOfConcentration/Manning.lean:234](../../StormwaterLean/TimeOfConcentration/Manning.lean#L234) | `channel`, `shallow`, `sheet` |
+| `Tc.Segment.sheet` | constructor | [StormwaterLean/TimeOfConcentration/Manning.lean:236](../../StormwaterLean/TimeOfConcentration/Manning.lean#L236) | `Segment` |
+| `Tc.Segment.shallow` | constructor | [StormwaterLean/TimeOfConcentration/Manning.lean:238](../../StormwaterLean/TimeOfConcentration/Manning.lean#L238) | `Segment` |
+| `Tc.Segment.channel` | constructor | [StormwaterLean/TimeOfConcentration/Manning.lean:240](../../StormwaterLean/TimeOfConcentration/Manning.lean#L240) | `Segment` |
+| `Tc.Segment.time` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:245](../../StormwaterLean/TimeOfConcentration/Manning.lean#L245) | `Segment`, `casesOn`, `channel`, `shallow`, `sheet`, `channelTt`, `shallowTt`, `sheetTt` |
+| `Tc.Segment.Valid` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:251](../../StormwaterLean/TimeOfConcentration/Manning.lean#L251) | `Segment`, `casesOn`, `channel`, `shallow`, `sheet`, `time` |
+| `Tc.Segment.scaleSlope` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:257](../../StormwaterLean/TimeOfConcentration/Manning.lean#L257) | `Segment`, `casesOn`, `channel`, `shallow`, `sheet`, `time` |
+| `Tc.Segment.time_pos` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:263](../../StormwaterLean/TimeOfConcentration/Manning.lean#L263) | `Segment`, `Valid`, `casesOn`, `channel`, `shallow`, `sheet`, `time`, `channelTt_pos`, `shallowTt_pos`, `sheetTt_pos` |
+| `Tc.Segment.time_scaleSlope_bounds` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:269](../../StormwaterLean/TimeOfConcentration/Manning.lean#L269) | `Segment`, `Valid`, `casesOn`, `channel`, `scaleSlope`, `shallow`, `sheet`, `time`, `channelTt`, `channelTt_pos`, `channelTt_scale_s`, `shallowTt`, `shallowTt_pos`, `shallowTt_scale_s`, `sheetTt`, `sheetTt_pos`, `sheetTt_scale_s` |
+| `Tc.pathTc` | def | [StormwaterLean/TimeOfConcentration/Manning.lean:314](../../StormwaterLean/TimeOfConcentration/Manning.lean#L314) | `Segment`, `time`, `TcSum` |
+| `Tc.pathTc_append` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:318](../../StormwaterLean/TimeOfConcentration/Manning.lean#L318) | `Segment`, `time`, `TcSum`, `TcSum_append`, `pathTc` |
+| `Tc.pathTc_pos` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:322](../../StormwaterLean/TimeOfConcentration/Manning.lean#L322) | `Segment`, `Valid`, `time`, `time_pos`, `TcSum_pos`, `pathTc` |
+| `Tc.pathTc_scaleSlope_bounds` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:329](../../StormwaterLean/TimeOfConcentration/Manning.lean#L329) | `Segment`, `Valid`, `scaleSlope`, `time`, `time_scaleSlope_bounds`, `TcSum`, `TcSum_map_le`, `TcSum_map_mul`, `pathTc` |
+| `Tc.pathTc_scaleSlope_le` | theorem | [StormwaterLean/TimeOfConcentration/Manning.lean:340](../../StormwaterLean/TimeOfConcentration/Manning.lean#L340) | `Segment`, `Valid`, `scaleSlope`, `time`, `TcSum`, `pathTc`, `pathTc_pos`, `pathTc_scaleSlope_bounds` |
 | `Tc.rpow_add_lt_add_rpow_of_lt_one` | theorem | [StormwaterLean/TimeOfConcentration/SheetFlow.lean:20](../../StormwaterLean/TimeOfConcentration/SheetFlow.lean#L20) | none |
 | `Tc.sheetTt` | def | [StormwaterLean/TimeOfConcentration/SheetFlow.lean:40](../../StormwaterLean/TimeOfConcentration/SheetFlow.lean#L40) | none |
 | `Tc.sheetTt_pos` | theorem | [StormwaterLean/TimeOfConcentration/SheetFlow.lean:46](../../StormwaterLean/TimeOfConcentration/SheetFlow.lean#L46) | `sheetTt` |

@@ -4,7 +4,7 @@ Author: Eswar Chandra Pudur Vrushailapathi.
 
 Lean folder: `StormwaterLean/TimeOfConcentration/`.
 Sources: TR-55 (1986) Chapter 3, Eqs. 3-1 to 3-4, Example 3-1, Appendix F; NEH Part 630
-Chapter 15, Eqs. 15-3 and 15-4.
+Chapter 15 (draft, October 2008), Eqs. 15-2, 15-3a, 15-3b. Page numbers: [VALIDATION.md](VALIDATION.md).
 
 **Units (as in TR-55):** lengths in feet, velocities in ft/s, times in hours, slopes in ft/ft
 (the lag method's slope `Y` is in percent), rainfall and retention in inches. The constants
@@ -52,12 +52,14 @@ curve number. This module formalizes both and compares them.
 | `Tt_add_L` | Two pieces at the same speed: times add | Splitting a uniform reach changes nothing |
 | `Tt_scale_V`, `Tt_scale_L` | Speed ×k gives time ÷k; length ×k gives time ×k | Exact proportionality |
 | `TcSum` (def) | `Tc = Tt₁ + ⋯ + Ttₘ` | TR-55 Eq. 3-2 |
+| `TcSum_nil`, `TcSum_cons` | An empty path takes 0 h; adding a segment adds its time | The sum, one segment at a time |
 | `TcSum_append` | Joining two paths adds their Tc | Additivity of segments |
 | `TcSum_perm` | Listing order does not matter | Sanity |
 | `TcSum_nonneg`, `TcSum_pos` | Tc ≥ 0, and > 0 for a real path | Sanity |
 | `le_TcSum_of_mem` | No segment takes longer than the whole path | Sanity |
 | `TcSum_map_le` | If every segment gets slower, Tc does not decrease | Monotonicity |
 | `TcSum_map_mul` | Scaling every segment time scales Tc | Linearity |
+| `reachTc`, `totalLength` (defs) | Tc of a path of (length, velocity) reaches; its total length | A worksheet as a list |
 | `reachTc_bounds` | With all speeds in [Vmin, Vmax], Tc is between L/(3600 Vmax) and L/(3600 Vmin) | A quick bracket on any Tc |
 | `reachTc_scale_V` | All speeds ×k gives Tc ÷k | Uniform speed-up |
 
@@ -76,7 +78,7 @@ guidance uses 100 ft. No theorem below depends on that limit.
 | `sheetTt_strictMono_L` | Longer sheet flow, longer time | Sanity |
 | `sheetTt_strictAnti_P2` | Wetter climate (larger P₂), shorter time | More rain, deeper faster flow |
 | `sheetTt_strictAnti_s` | Steeper, shorter time | Sanity |
-| `sheetTt_scale_n`, `_scale_L` | n ×k or L ×k gives time ×k^0.8 | Doubling length gives ×1.74, not ×2 |
+| `sheetTt_scale_n`, `sheetTt_scale_L` | n ×k or L ×k gives time ×k^0.8 | Doubling length gives ×1.74, not ×2 |
 | `sheetTt_scale_P2` | P₂ ×k gives time ÷k^0.5 | Exact rainfall sensitivity |
 | `sheetTt_scale_s` | s ×k gives time ÷k^0.4 | Exact slope sensitivity |
 | `sheetTt_eq_manning_ratio` | `Tt = 0.007 (nL/√s)^0.8 / √P₂` | n and s enter only as n/√s, as in Manning |
@@ -148,15 +150,18 @@ Network: [network_Kinematic.png](network_Kinematic.png). Figure: [tc_kinematic_v
 
 Network: [network_Manning.png](network_Manning.png). Figures: [tc_shallow_velocity](figures/tc_shallow_velocity.png), [tc_slope_elasticity](figures/tc_slope_elasticity.png).
 
-## Step 4: the watershed lag method (NEH 630 Eqs. 15-3, 15-4)
+## Step 4: the watershed lag method (NEH 630 Eqs. 15-2, 15-3a, 15-3b)
 
 `L = ℓ^0.8 (S+1)^0.7 / (1900 √Y)`, `Tc = L / 0.6`, with `S = 1000/CN − 10` from Module 1.
 
+NEH 630 says not to use these equations with CN below 50 or above 95. The theorems hold for
+every valid CN, so they cover that range.
+
 | Theorem | What it says | Why a hydrologist cares |
 |---|---|---|
-| `lag`, `lagTc`, `lagTcCN` (defs) | Eq. 15-4, Eq. 15-3, and the CN form | The method |
-| `lag_eq_mul_lagTc` | Lag = 0.6 Tc | Eq. 15-3 |
-| `lagTc_eq` | `Tc = ℓ^0.8 (S+1)^0.7 / (1140 √Y)` | One constant instead of two |
+| `lag`, `lagTc`, `lagTcCN` (defs) | Eq. 15-3a, Eq. 15-2, and the CN form | The method |
+| `lag_eq_mul_lagTc` | Lag = 0.6 Tc | Eq. 15-2 |
+| `lagTc_eq` | `Tc = ℓ^0.8 (S+1)^0.7 / (1140 √Y)` | Eq. 15-3b follows from 15-3a and 15-2 |
 | `lagTc_pos`, `lagTcCN_pos` | Tc > 0 for every valid CN | Sanity |
 | `lagTc_strictMono_ℓ` | Longer watershed, longer Tc | Sanity |
 | `lagTc_strictMono_S` | More retention, longer Tc | Sanity |

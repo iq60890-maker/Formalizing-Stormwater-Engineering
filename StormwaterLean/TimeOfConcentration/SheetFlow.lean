@@ -1,7 +1,7 @@
 /-
 Time of concentration — Step 2: sheet flow travel time (TR-55 Eq. 3-3).
 
-Source: USDA-NRCS, TR-55 (1986), Chapter 3, Eq. 3-3 (Manning's kinematic solution,
+Source: USDA-NRCS, TR-55 (1986), Chapter 3, p. 3-3, Eq. 3-3 (Manning's kinematic solution,
         after Overton and Meadows 1976); NEH Part 630, Chapter 15.
 
   `Tt = 0.007 (n L)^0.8 / (P₂^0.5 s^0.4)`
