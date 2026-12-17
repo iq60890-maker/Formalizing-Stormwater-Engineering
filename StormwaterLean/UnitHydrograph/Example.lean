@@ -189,11 +189,13 @@ theorem example161_peak :
 
 /-- The excess is zero from step 20 on. -/
 theorem excessEx_eq_zero {k : ℕ} (hk : 20 ≤ k) : excessEx k = 0 := by
-  rw [excessEx, List.getD_eq_default _ _ (by simpa [excessList] using hk)]; simp
+  rw [excessEx, List.getD_eq_getElem?_getD,
+    List.getElem?_eq_none (by simpa [excessList] using hk)]; simp
 
 /-- The unit hydrograph is zero from step 27 on. -/
 theorem uhEx_eq_zero {j : ℕ} (hj : 27 ≤ j) : uhEx j = 0 := by
-  rw [uhEx, List.getD_eq_default _ _ (by simpa [uhList] using hj)]; simp
+  rw [uhEx, List.getD_eq_getElem?_getD,
+    List.getElem?_eq_none (by simpa [uhList] using hj)]; simp
 
 /-- **Volume conservation in Example 16-1.** By `sum_conv_eq_mul`, the exact flood ordinates add
 up to `3.37 × 9914 = 33410.18`; NEH's rounded ordinates add up to 33,409 (difference 0.004 %).

@@ -69,7 +69,7 @@ theorem dD_of_inflection {ΔD Tc r : ℝ} (h : Tc + ΔD = r * timeToPeakTc ΔD T
 consistent value. -/
 theorem dD_eq_of_17 {ΔD Tc : ℝ} :
     Tc + ΔD = 1.7 * timeToPeakTc ΔD Tc ↔ ΔD = 2 / 15 * Tc := by
-  rw [timeToPeakTc_eq, timeToPeak]
+  rw [timeToPeakTc_eq]
   constructor <;> intro h <;> linarith
 
 /-- NEH's 0.133 is `2/15` rounded down: `0.133 Tc ≤ (2/15) Tc < 0.134 Tc` for `Tc > 0`. -/
@@ -105,7 +105,7 @@ theorem dD_pos_iff {ΔD Tc r : ℝ} (hTc : 0 < Tc) (hr : r < 2)
   constructor
   · intro hD
     by_contra hc
-    push_neg at hc
+    push Not at hc
     have : (0.6 * r - 1) * Tc ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (by linarith) hTc.le
     nlinarith
   · intro hr'
@@ -128,6 +128,12 @@ theorem dD_formula {ΔD Tc r : ℝ} (hr : r ≠ 2) (h : Tc + ΔD = r * timeToPea
 `ΔD ≤ (6/35) Tc ≈ 0.171 Tc` (for `ΔD ≥ 0`). The standard `(2/15) Tc ≈ 0.133 Tc` is inside it. -/
 theorem dD_limit_iff {ΔD Tc : ℝ} : ΔD ≤ 0.25 * timeToPeakTc ΔD Tc ↔ ΔD ≤ 6 / 35 * Tc := by
   rw [timeToPeakTc_eq]
+  constructor <;> intro h <;> linarith
+
+/-- **The same limit in terms of lag.** `ΔD ≤ 0.25 Tp` with `Tp = ΔD/2 + L` is the same as
+`ΔD ≤ (2/7) L ≈ 0.286 L`, for any lag `L` (the "four intervals before the peak" rule). -/
+theorem dD_limit_iff_lag {ΔD L : ℝ} : ΔD ≤ 0.25 * timeToPeak ΔD L ↔ ΔD ≤ 2 / 7 * L := by
+  unfold timeToPeak
   constructor <;> intro h <;> linarith
 
 /-- The standard unit duration satisfies NEH's 0.25 Tp limit (for `Tc ≥ 0`). -/

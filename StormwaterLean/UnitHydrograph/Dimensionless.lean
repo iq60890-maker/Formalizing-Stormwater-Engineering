@@ -58,7 +58,7 @@ def duhRatios : List ℚ :=
    0]
 
 /-- The table has 51 entries, `t/Tp = 0` to `5.0`. -/
-theorem duhRatios_length : duhRatios.length = 51 := by decide
+theorem duhRatios_length : duhRatios.length = 51 := by simp [duhRatios]
 
 /-- The tabulated ratios add up to `13.3595`. -/
 theorem duhRatios_sum : duhRatios.sum = 13.3595 := by
@@ -66,7 +66,7 @@ theorem duhRatios_sum : duhRatios.sum = 13.3595 := by
 
 /-- The tabulated peak is 1, at `t/Tp = 1` (entry 10), and no ratio exceeds 1. -/
 theorem duhRatios_peak : duhRatios.getD 10 0 = 1 ∧ ∀ x ∈ duhRatios, x ≤ 1 := by
-  refine ⟨by decide, ?_⟩
+  refine ⟨by simp [duhRatios], ?_⟩
   simp only [duhRatios, List.mem_cons, List.not_mem_nil, or_false]
   rintro x (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
@@ -96,8 +96,8 @@ tabulated curve's inflection point lies near `1.5–1.6 Tp`. -/
 theorem duhRatios_steepest :
     duhRatios.getD 15 0 - duhRatios.getD 16 0 = 0.12 ∧
       ∀ i < 50, duhRatios.getD i 0 - duhRatios.getD (i + 1) 0 ≤ 0.12 := by
-  refine ⟨by decide, ?_⟩
-  decide
+  refine ⟨by simp [duhRatios]; norm_num, fun i hi => ?_⟩
+  interval_cases i <;> simp [duhRatios] <;> norm_num
 
 /-! ## The gamma equation (Eq. 16-1) -/
 
@@ -110,7 +110,7 @@ theorem gammaDUH_eq_rpow {m x : ℝ} (hx : 0 ≤ x) : gammaDUH m x = (x * exp (1
   rw [gammaDUH, mul_rpow hx (exp_pos _).le, ← exp_mul]
   have : exp m * exp (-(m * x)) = exp ((1 - x) * m) := by
     rw [← exp_add]; ring_nf
-  rw [mul_right_comm, this]
+  rw [mul_right_comm, this, mul_comm]
 
 /-- The gamma DUH equals 1 at the time to peak (`x = 1`), for every shape factor `m`. -/
 theorem gammaDUH_one (m : ℝ) : gammaDUH m 1 = 1 := by

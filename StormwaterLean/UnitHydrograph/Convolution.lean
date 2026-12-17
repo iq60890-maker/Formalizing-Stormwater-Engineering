@@ -95,7 +95,7 @@ theorem conv_delay (m : ℕ) (p u : ℕ → ℝ) (n : ℕ) :
     conv (delay m p) u (n + m) = conv p u n := by
   rw [conv, show n + m + 1 = m + (n + 1) by omega, sum_range_add, sum_eq_zero, zero_add, conv]
   · refine sum_congr rfl fun k _ => ?_
-    simp only [delay, show ¬ (m + k < m) by omega, if_false, show m + k - m = k by omega,
+    simp only [delay, show ¬ (m + k < m) by omega, ↓reduceIte, show m + k - m = k by omega,
       show n + m - (m + k) = n - k by omega]
   · intro k hk
     simp only [mem_range] at hk
@@ -148,7 +148,7 @@ theorem conv_eq_zero_of_ge {p u : ℕ → ℝ} {M R n : ℕ} (hM : ∀ k, M ≤ 
     (hR : ∀ j, R ≤ j → u j = 0) (hn : M + R ≤ n + 1) : conv p u n = 0 := by
   refine sum_eq_zero fun k hk => ?_
   simp only [mem_range] at hk
-  rcases le_or_lt M k with h | h
+  rcases le_or_gt M k with h | h
   · rw [hM k h, zero_mul]
   · rw [hR (n - k) (by omega), mul_zero]
 
@@ -167,12 +167,13 @@ theorem sum_conv (p u : ℕ → ℝ) (N : ℕ) :
       intro i hi
       simp only [mem_range] at hi
       rcases Nat.lt_or_ge i N with h | h
-      · rw [if_pos h, show N + 1 - i = N - i + 1 by omega, sum_range_succ, mul_add]
-      · rw [if_neg (by omega), show i = N by omega, Nat.sub_self, show N + 1 - N = 1 by omega]
+      · rw [show N + 1 - i = N - i + 1 by omega, sum_range_succ, mul_add]
+        simp only [h, ↓reduceIte]
+      · obtain rfl : i = N := by omega
         simp
     rw [sum_congr rfl h1, sum_add_distrib, sum_range_succ (fun i =>
       if i < N then p i * ∑ j ∈ range (N - i), u j else 0)]
-    simp only [lt_irrefl, if_false, add_zero]
+    simp only [lt_irrefl, ↓reduceIte, add_zero]
     congr 1
     exact sum_congr rfl fun i hi => by simp [mem_range.1 hi]
 
@@ -187,7 +188,7 @@ theorem sum_conv_eq_mul {p u : ℕ → ℝ} {M R N : ℕ} (hM : ∀ k, M ≤ k �
     rw [← sum_range_add_sum_Ico _ hm, sum_eq_zero (s := Ico R m), add_zero]
     intro j hj; exact hR j (mem_Ico.1 hj).1
   rw [sum_conv, sum_mul]
-  rcases le_total M N with hMN | hMN
+  rcases le_or_gt M N with hMN | hMN
   · rw [← sum_range_add_sum_Ico _ hMN, sum_eq_zero (s := Ico M N), add_zero]
     · refine sum_congr rfl fun i hi => ?_
       rw [hu _ (by simp only [mem_range] at hi; omega)]
