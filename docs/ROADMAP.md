@@ -29,13 +29,13 @@ Status key: ✅ done · 🔜 next · ⬜ planned · ❓ open research question
 
 | Step | Content | Status |
 |---|---|---|
-| 1 | `Tt = L/(3600 V)`, `Tc = Σ Tt`: additivity, order-independence, monotonicity, velocity bracket | 🔜 (awaiting review) |
-| 2 | Sheet flow Eq. 3-3: positivity, monotone in n, L, P₂, s; exact exponents; depends on n, s only via n/√s; strictly subadditive in L (k pieces ⇒ ×k^0.2) | 🔜 (awaiting review) |
-| 2b | Kinematic wave + Manning: `tₑ = ∫ dx/c = (L/α)^0.6 / i^0.4`, derived by integration | 🔜 (awaiting review) |
-| 3 | Manning Eq. 3-4, shallow flow (Appendix F constants = Manning with 1.486), whole-path `Tc`; slope elasticity of any path between −0.5 and −0.4 | 🔜 (awaiting review) |
-| 4 | Lag method Eqs. 15-2, 15-3a/b with Module 1's `S(CN)`: higher CN ⇒ shorter Tc; CN = 100 floor | 🔜 (awaiting review) |
-| 5 | Lag vs segment method: slope cancels against shallow/channel flow, length cancels against sheet flow; agreement length `ℓ* = (6K/19)^5 (S+1)^3.5`; unique agreement CN | 🔜 (awaiting review) |
-| check | TR-55 Example 3-1 (Worksheet 3) reproduced from the definitions to the printed precision | 🔜 (awaiting review) |
+| 1 | `Tt = L/(3600 V)`, `Tc = Σ Tt`: additivity, order-independence, monotonicity, velocity bracket | ✅ |
+| 2 | Sheet flow Eq. 3-3: positivity, monotone in n, L, P₂, s; exact exponents; depends on n, s only via n/√s; strictly subadditive in L (k pieces ⇒ ×k^0.2) | ✅ |
+| 2b | Kinematic wave + Manning: `tₑ = ∫ dx/c = (L/α)^0.6 / i^0.4`, derived by integration | ✅ |
+| 3 | Manning Eq. 3-4, shallow flow (Appendix F constants = Manning with 1.486), whole-path `Tc`; slope elasticity of any path between −0.5 and −0.4 | ✅ |
+| 4 | Lag method Eqs. 15-2, 15-3a/b with Module 1's `S(CN)`: higher CN ⇒ shorter Tc; CN = 100 floor | ✅ |
+| 5 | Lag vs segment method: slope cancels against shallow/channel flow, length cancels against sheet flow; agreement length `ℓ* = (6K/19)^5 (S+1)^3.5`; unique agreement CN | ✅ |
+| check | TR-55 Example 3-1 (Worksheet 3) reproduced from the definitions to the printed precision | ✅ |
 
 ## 3. Unit hydrograph (NEH 630 Ch. 16)
 
