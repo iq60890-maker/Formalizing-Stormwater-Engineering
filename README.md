@@ -22,7 +22,7 @@ Every theorem comes with a plain-English explanation written for hydrologists, a
 |---|---|---|
 | NRCS Curve Number runoff | `StormwaterLean/NRCS` | Steps 1–7 proved; Step 7b (composite CN, sharp storm bound 10/(1+λ) in) proved, awaiting review |
 | Time of concentration | `StormwaterLean/TimeOfConcentration` | Steps 1–5 proved, Example 3-1 reproduced, accepted |
-| Unit hydrograph | `StormwaterLean/UnitHydrograph` | planned |
+| Unit hydrograph | `StormwaterLean/UnitHydrograph` | Steps 1–4 proved (484 derived, `ΔD = (2/15) Tc`, convolution conserves volume), Example 16-1 reproduced, awaiting review |
 | Stage–storage | `StormwaterLean/StageStorage` | planned |
 | Weirs and orifices | `StormwaterLean/Outlets` | planned |
 | Storage-indication and Muskingum–Cunge routing | `StormwaterLean/Routing` | planned |
