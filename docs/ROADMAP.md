@@ -48,9 +48,15 @@ Status key: ✅ done · 🔜 next · ⬜ planned · ❓ open research question
 | 4 | Table 16-1 and Eq. 16-2 (PRF of the table 483.05); gamma Eq. 16-1 peaks at `t = Tp` with `q = qp` for every `m` | 🔜 (awaiting review) |
 | check | Example 16-1: 43 of 46 flood ordinates exact when rounded, all within 1 ft³/s; peak 2,356 ft³/s at 6.3 h; Figure 16-2 peaks (C2 printed 988, formula 968) | 🔜 (awaiting review) |
 
-## 4. Stage–storage
+## 4. Stage–storage (NEH 630 Ch. 17, NEH 650 Ch. 11, NEH 631 Subpart X)
 
-Frustum and average-end-area volumes by integration; storage monotone in stage; unique inverse. ⬜
+| Step | Content | Status |
+|---|---|---|
+| 1 | Storage `V = ∫ A dz`: layers add up, non-negative, strictly increasing in stage, `dV/dh = A`, continuous, bracketed by bottom/top area for ponds widening upward; unique stage for each storage; power-law pond `V = A D/(k+1)`, the NRCS 0.4 rule exact iff `k = 3/2` | 🔜 (awaiting review) |
+| 2 | Average end area and the NEH 630 table: exact for linear area, never low for convex area, never high for concave area; accumulated column non-decreasing; table = storage of the linearly interpolated pond | 🔜 (awaiting review) |
+| 3 | Prismoidal formula exact for cubic areas (Simpson); sloped rectangular pond `V = LWD + (Lq + Wp) D²/2 + pq D³/3`; average end area overestimates it by `pq D³/6` | 🔜 (awaiting review) |
+| 4 | Frustum (conic) formula exact when `√A` is linear in stage, derived from Step 3; average end area − frustum `= d(√A₁ − √A₂)²/6`; at most 50 % (cone); splitting a layer leaves the frustum total unchanged; `n` equal layers ⇒ error `d(s₂ − s₁)²/(6n²)` | 🔜 (awaiting review) |
+| check | NEH 630 Table 17-1: every printed value of columns 3–6 reproduced, total exactly 3,994.01 acre-ft; NEH 650 excavated pond: prismoidal = exact 107,904 ft³ (printed 3,996 yd³), printed sum 59,952 is a typo for 53,952; 0.4-rule example 16.0 ac-ft | 🔜 (awaiting review) |
 
 ## 5. Weirs and orifices (HEC-22 Ch. 8, HDS-5)
 
@@ -60,6 +66,11 @@ Orifice and weir equations from Bernoulli; monotone in head. ⬜
 
 Storage-indication: existence and uniqueness of each step's outflow, mass balance, peak
 attenuation. Muskingum–Cunge: linearity, conservation, non-negative coefficients. ⬜
+
+## Whole-project network
+
+Whole-project network: one connected graph of every method, formula, assumption and theorem
+across all modules, built after Module 6 (requested by Eswar Chandra Pudur Vrushailapathi). ⬜
 
 ## Paper and website
 
