@@ -23,7 +23,7 @@ Every theorem comes with a plain-English explanation written for hydrologists, a
 | NRCS Curve Number runoff | `StormwaterLean/NRCS` | Steps 1–7 proved; Step 7b (composite CN, sharp storm bound 10/(1+λ) in) proved, awaiting review |
 | Time of concentration | `StormwaterLean/TimeOfConcentration` | Steps 1–5 proved, Example 3-1 reproduced, accepted |
 | Unit hydrograph | `StormwaterLean/UnitHydrograph` | Steps 1–4 proved (484 derived, `ΔD = (2/15) Tc`, convolution conserves volume), Example 16-1 reproduced, awaiting review |
-| Stage–storage | `StormwaterLean/StageStorage` | planned |
+| Stage–storage | `StormwaterLean/StageStorage` | Steps 1–4 proved (average end area, prismoidal, frustum: exactness, error formulas, 50 % bound, unique stage from storage), NEH 630 Table 17-1 and the NEH 650 excavated pond reproduced, awaiting review |
 | Weirs and orifices | `StormwaterLean/Outlets` | planned |
 | Storage-indication and Muskingum–Cunge routing | `StormwaterLean/Routing` | planned |
 
@@ -75,5 +75,5 @@ In sandboxes where `release.lean-lang.org` and `cache.mathlib.org` are blocked, 
 
 ## Authorship
 
-Author: Esh. The Lean code and documentation were developed with Claude (Anthropic) as an AI
+Author: Eswar Chandra Pudur Vrushailapathi. The Lean code and documentation were developed with Claude (Anthropic) as an AI
 assistant; this role will be disclosed in the methods section of any paper.

@@ -19,7 +19,7 @@ from pathlib import Path
 DEF_FILL, THM_FILL, EDGE = "#dbe9fb", "#fde3d5", "#666666"
 
 # Topics whose network images are written as PNG only (no SVG copy), at Eswar's request.
-PNG_ONLY = {"UnitHydrograph"}
+PNG_ONLY = {"UnitHydrograph", "StageStorage"}
 
 
 def topic_of(module: str) -> str:
