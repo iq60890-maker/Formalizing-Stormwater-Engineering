@@ -6,7 +6,7 @@ For each topic folder under StormwaterLean/ (NRCS, TimeOfConcentration, ...) wri
   docs/<Topic>/network_<File>.png   Graphviz picture of one Lean file (one step), with the
                                     declarations it uses from earlier files shown as grey nodes
 Each step's picture is a single PNG; there is no whole-module picture, since it would only
-repeat the step pictures (DECISIONS.md, Settled, 2026-12-17).
+repeat the step pictures.
 An arrow A -> B means "B is stated or proved using A".
 
 Usage:  python3 scripts/network.py [build/decls.json]

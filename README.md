@@ -28,18 +28,16 @@ storm bound `P ≤ 10/(1+λ)` in (8.33 in for λ = 0.20).
 At a glance: 654 theorems in 32 Lean files over six modules; an axiom audit of all 810 exported
 declarations finds only `propext`, `Classical.choice` and `Quot.sound`.
 
-## Status
+## Modules
 
-| Module | Lean folder | Status |
+| Module | Lean folder | What is proved |
 |---|---|---|
-| NRCS Curve Number runoff | `StormwaterLean/NRCS` | Steps 1–7 proved; Step 7b (composite CN, sharp storm bound 10/(1+λ) in) proved, awaiting review |
-| Time of concentration | `StormwaterLean/TimeOfConcentration` | Steps 1–5 proved, Example 3-1 reproduced, accepted |
-| Unit hydrograph | `StormwaterLean/UnitHydrograph` | Steps 1–4 proved (484 derived, `ΔD = (2/15) Tc`, convolution conserves volume), Example 16-1 reproduced, awaiting review |
-| Stage–storage | `StormwaterLean/StageStorage` | Steps 1–4 proved (average end area, prismoidal, frustum: exactness, error formulas, 50 % bound, unique stage from storage), NEH 630 Table 17-1 and the NEH 650 excavated pond reproduced, awaiting review |
-| Weirs and orifices | `StormwaterLean/Outlets` | Steps 1–4 proved (orifice and weir equations derived from Bernoulli, contracted and V-notch weirs, Villemonte submergence, weir-to-orifice control and two-stage outlets), EFH gabion example and NEH 630 Table 17-10 reproduced, accepted |
-| Storage-indication and Muskingum–Cunge routing | `StormwaterLean/Routing` | Steps 1–4 proved (continuity and mass balance, unique storage-indication step, the handbook's negative-outflow rule, peak attenuation and the peak on the falling limb, Muskingum with its linear-reservoir and translation limits, Muskingum-Cunge celerity, X, Courant and grid Reynolds numbers), NEH 630 Examples 17-1, 17-2 and 17-4 reproduced, awaiting review |
-
-Details and done conditions for each step: [docs/ROADMAP.md](docs/ROADMAP.md).
+| NRCS Curve Number runoff | `StormwaterLean/NRCS` | Runoff equation derived from the proportionality hypothesis; bounds, monotonicity and limits; runoff from a storm time series; λ = 0.20 vs 0.05 and the Hawkins conversion; composite CN, sharp storm bound 10/(1+λ) in |
+| Time of concentration | `StormwaterLean/TimeOfConcentration` | Sheet flow, shallow concentrated flow, Manning channel flow, lag method, kinematic wave; TR-55 Example 3-1 reproduced |
+| Unit hydrograph | `StormwaterLean/UnitHydrograph` | 484 derived, `ΔD = (2/15) Tc`, convolution conserves volume; NEH 630 Example 16-1 reproduced |
+| Stage–storage | `StormwaterLean/StageStorage` | Average end area, prismoidal and frustum methods: exactness, error formulas, 50 % bound, unique stage from storage; NEH 630 Table 17-1 and the NEH 650 excavated pond reproduced |
+| Weirs and orifices | `StormwaterLean/Outlets` | Orifice and weir equations derived from Bernoulli, contracted and V-notch weirs, Villemonte submergence, weir-to-orifice control and two-stage outlets; EFH gabion example and NEH 630 Table 17-10 reproduced |
+| Storage-indication and Muskingum–Cunge routing | `StormwaterLean/Routing` | Continuity and mass balance, unique storage-indication step, the handbook's negative-outflow rule, peak attenuation and the peak on the falling limb, Muskingum with its linear-reservoir and translation limits, Muskingum-Cunge celerity, X, Courant and grid Reynolds numbers; NEH 630 Examples 17-1, 17-2 and 17-4 reproduced |
 
 ## Layout
 
@@ -49,10 +47,7 @@ docs/<Module>/README.md          plain-English guide for hydrologists
 docs/<Module>/network.md         theorem network: diagram + table (generated)
 docs/<Module>/network_<Step>.png one picture of the network per step (generated)
 docs/<Module>/figures/           graphs of the formulas (generated, one PNG per graph)
-docs/ROADMAP.md                  every step with its done condition
-docs/DECISIONS.md                open and settled decisions
 docs/CONVENTIONS.md              how Lean code and docs are written
-docs/RELEASE.md                  how to publish a release and archive it on Zenodo
 paper/                           the paper (PDF and LaTeX source)
 scripts/check.sh                 build, sorry scan, axiom audit, regenerate diagrams and figures
 scripts/Export.lean              exports all declarations to build/decls.json + axiom audit
@@ -78,9 +73,6 @@ Full check (needs Python 3 with `matplotlib` and `numpy`, and Graphviz for the n
 pip install matplotlib numpy
 ./scripts/check.sh
 ```
-
-In sandboxes where `release.lean-lang.org` and `cache.mathlib.org` are blocked, see
-[docs/BUILD_OFFLINE.md](docs/BUILD_OFFLINE.md).
 
 ## Checking the proofs
 
@@ -113,4 +105,4 @@ Copyright 2026 Eswar Chandra Pudur Vrushailapathi. Licensed under the
 ## Authorship
 
 Author: Eswar Chandra Pudur Vrushailapathi. The Lean code and documentation were developed with Claude (Anthropic) as an AI
-assistant; this role will be disclosed in the methods section of any paper.
+assistant; this role is disclosed in the methods section of the paper.

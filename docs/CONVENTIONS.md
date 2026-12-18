@@ -25,7 +25,7 @@
    the figure caption.
 4. Run `scripts/check.sh` to regenerate `docs/<Module>/network.md` and the step pictures
    `docs/<Module>/network_<Step>.png`.
-5. Update the status in `docs/ROADMAP.md` and `README.md`.
+5. Update the module table in `README.md`.
 
 ## Figures
 
