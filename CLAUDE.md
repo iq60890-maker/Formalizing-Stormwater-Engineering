@@ -2,9 +2,9 @@
 
 Read `README.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md` and `docs/CONVENTIONS.md` first.
 
-## Rules (from Esh)
+## Rules (from Eswar Chandra Pudur Vrushailapathi)
 
-- Never decide anything about the final product without asking Esh. Propose options with a
+- Never decide anything about the final product without asking Eswar Chandra Pudur Vrushailapathi. Propose options with a
   recommendation, then wait. Record outcomes in `docs/DECISIONS.md`.
 - One step per session, with a clear done condition (see `docs/ROADMAP.md`).
 - No `sorry`/`admit`. Every declaration's axioms must be only `propext`, `Classical.choice`,

@@ -22,4 +22,4 @@
 - [ ] `scripts/check.sh` passes (build, no sorry, axiom audit)
 - [ ] guide rows added, network regenerated, figure added
 - [ ] ROADMAP status updated
-- [ ] reviewed by Esh
+- [ ] reviewed by Eswar Chandra Pudur Vrushailapathi

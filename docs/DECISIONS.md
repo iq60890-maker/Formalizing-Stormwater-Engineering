@@ -1,7 +1,7 @@
 # Decisions
 
-Rule: nothing about the final product is decided without Esh. Claude proposes options with a
-recommendation; Esh decides; the outcome is recorded here.
+Rule: nothing about the final product is decided without Eswar Chandra Pudur Vrushailapathi. Claude proposes options with a
+recommendation; Eswar Chandra Pudur Vrushailapathi decides; the outcome is recorded here.
 
 ## Open
 
@@ -13,7 +13,7 @@ recommendation; Esh decides; the outcome is recorded here.
 | D4 | Paper venue | Digital Discovery; Environmental Modelling & Software; Journal of Hydrology; a formal-methods workshop (e.g. ITP / CICM) | decide after NRCS and Tc are done |
 | D5 | Website technology | (a) static site generator (e.g. Astro or MkDocs) with interactive charts; (b) Lean Blueprint site + separate interactive pages; (c) Claude Artifacts for prototypes | decide later; prototype pages as Artifacts meanwhile |
 
-## Provisional technical choices (made during setup; Esh can overrule)
+## Provisional technical choices (made during setup; Eswar Chandra Pudur Vrushailapathi can overrule)
 
 | Choice | Why |
 |---|---|
@@ -25,4 +25,5 @@ recommendation; Esh decides; the outcome is recorded here.
 
 | Date | Decision |
 |---|---|
+| 2026-12-18 | **License: Apache-2.0**, the same license as Lean and Mathlib. `LICENSE` holds the standard text; `CITATION.cff` records it. |
 | 2026-12-17 | **One file per graph, no repeats.** Each figure and each step's theorem network is saved once, as a PNG; no SVG copies. One graph per image (no multi-panel PNGs). No whole-module network picture, since it only repeated the step pictures; the module network is the Mermaid diagram and table in `network.md`. The relative-error composite-CN figure was dropped as a repeat of the absolute-error one. |

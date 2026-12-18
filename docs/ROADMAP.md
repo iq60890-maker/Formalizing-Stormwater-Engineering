@@ -9,7 +9,7 @@ One step per working session. A step is **done** when all of these hold:
    `network_<Step>.png`).
 5. Where a formula can be graphed, a figure in `docs/<Module>/figures/` illustrates the step and
    names the theorems it shows.
-6. Esh has reviewed and accepted the step.
+6. Eswar Chandra Pudur Vrushailapathi has reviewed and accepted the step.
 
 Status key: ✅ done · 🔜 next · ⬜ planned · ❓ open research question
 
@@ -94,5 +94,5 @@ Full coverage phase: formalize all remaining NRCS chapters (NEH 630, TR-55). ⬜
 
 ## Paper and website
 
-Paper outline and website come after enough modules are done; both are Esh's decisions
+Paper outline and website come after enough modules are done; both are decisions for Eswar Chandra Pudur Vrushailapathi
 (see [DECISIONS.md](DECISIONS.md)).
