@@ -1,35 +1,219 @@
-# Reservoir and channel routing in plain English (planned)
+# Reservoir and channel routing in plain English
 
-Lean folder: `StormwaterLean/Routing/`. Sources: NEH 630 Ch. 17, TR-20 (storage-indication /
-Modified Puls); Muskingum–Cunge. Status: not started. Lemma names are provisional.
+Author: Eswar Chandra Pudur Vrushailapathi.
 
-## Planned intermediate results
+Lean folder: `StormwaterLean/Routing/`.
+Source (USDA-NRCS National Engineering Handbook, downloaded from directives.nrcs.usda.gov and
+read from the PDF):
 
-| Planned lemma | Statement | Plain English |
+- **NEH Part 630, Chapter 17, Flood Routing** (210-VI-NEH, Amend. 69, April 2014):
+  §630.1701 (translation and storage, p. 17-2); §630.1702 storage-indication method
+  (eqs. 17-1 to 17-4, the negative-outflow warning on pp. 17-10/11, Examples 17-1 and 17-2);
+  §630.1703 Muskingum and Muskingum-Cunge (eqs. 17-5 to 17-36, Example 17-4).
+
+Chapter 17 also names the Convex and Modified Att-Kin methods, but describes them in words only
+(no equations), so they are not formalized. FHWA HEC-22 and HDS-5 were not reachable from the
+build sandbox (www.fhwa.dot.gov is blocked there), so nothing here is cited from them.
+
+**Units:** every theorem holds in any consistent units (NEH Table 17-2), for example ft³/s,
+ft³/s-h and h. The handbook's factor 3,600 (hours to seconds) is left out by using one time unit
+for `Δt` and `K`.
+
+Routing answers one question: when a flood enters a pond or a stretch of channel, what comes out
+the other end? Every method in Chapter 17 rests on the same continuity equation (water in minus
+water out equals the change in storage) plus one more relation between storage and flow. This
+module proves what those methods guarantee: each step has one answer, no water is lost, the
+outflow peak is never higher than the inflow peak, and it occurs on the falling limb of the
+inflow. It also proves when the methods can produce negative flows, and checks three worked
+examples of the handbook line by line.
+
+| File | Step | Content |
 |---|---|---|
-| `continuity` | `(I₁+I₂)/2 − (O₁+O₂)/2 = (S₂−S₁)/Δt` | Discrete mass balance per time step |
-| `indication` (def) | `ψ(O) = 2S(O)/Δt + O` | The storage-indication function |
-| `indication_strictMono` | strictly increasing when storage and outflow increase with stage | Key hypothesis of the method |
-| `step_exists_unique` | for each right-hand side there is exactly one `O₂` | Each routing step has one answer |
-| `route_mass_balance` | `Σ inflow vol = Σ outflow vol + ΔS` over the whole storm | Water is conserved |
-| `outflow_nonneg` | non-negative inflow gives non-negative outflow | No negative flow |
-| `peak_attenuation` | `max O ≤ max I` | A pond never increases the peak |
-| `peak_on_recession` | outflow peaks where it crosses the falling inflow limb | Classic level-pool property |
-| `mc_coeffs` (def) | Muskingum `C₀, C₁, C₂` from `K, X, Δt` | Muskingum–Cunge coefficients |
-| `mc_coeffs_sum_one` | `C₀ + C₁ + C₂ = 1` | Volume conservation |
-| `mc_coeffs_nonneg` | non-negative under a stated `Δt` condition | When the method cannot produce negative flows |
-| `mc_linear` | routing is linear in the inflow | Superposition holds |
+| `Continuity.lean` | 1 | Continuity (eqs. 17-1 to 17-3); mass balance over a storm; storage-indication function; one outflow per step; the negative-outflow rule |
+| `LevelPool.lean` | 2 | Level-pool peak results: when outflow rises, peak attenuation, rising limb, peak on the inflow curve |
+| `Muskingum.lean` | 3 | Muskingum: eq. 17-7 derived, coefficients, sign conditions, superposition, conservation, linear-reservoir and translation limits |
+| `Cunge.lean` | 4 | Muskingum-Cunge: wave celerity, kinematic wave, X from equal diffusivities, Courant and grid Reynolds numbers, accuracy limit |
+| `Example.lean` | check | NEH 630 Examples 17-1 (channel), 17-2 (reservoir), 17-4 (Muskingum-Cunge) |
 
-## Planned network
+No machine learning is used anywhere: every result is a proof checked by Lean. Validation
+against the printed numbers: [VALIDATION.md](VALIDATION.md).
 
-```mermaid
-graph TD
-  classDef plan fill:#ffffff,stroke:#999,stroke-dasharray:4 3
-  continuity:::plan --> indication:::plan --> indication_strictMono:::plan --> step_exists_unique:::plan
-  step_exists_unique --> route_mass_balance:::plan
-  step_exists_unique --> outflow_nonneg:::plan --> peak_attenuation:::plan --> peak_on_recession:::plan
-  mc_coeffs:::plan --> mc_coeffs_sum_one:::plan & mc_coeffs_nonneg:::plan & mc_linear:::plan
-```
+## Symbols
 
-Links to other modules: `storage` (Stage–storage) and the outlet curves (Weirs and orifices)
-give `S(O)`; the unit hydrograph gives the inflow `I`.
+| Symbol | Meaning | Lean name |
+|---|---|---|
+| `I₁, I₂` | inflow at the start and end of a routing interval | `I₁`, `I₂` |
+| `O₁, O₂` | outflow at the start and end of the interval | `O₁`, `O₂` |
+| `S₁, S₂`, `S(O)` | storage; storage as a function of outflow | `S₁`, `S₂`, `S` |
+| `Δt` | routing interval | `Δt` |
+| `ψ(O) = S(O)/Δt + O/2` | storage-indication function (the "working curve") | `indication S Δt O` |
+| `φ(O) = S(O)/Δt − O/2` | the term carried from the start of the interval | `carry S Δt O` |
+| `K`, `X` | Muskingum storage constant and weighting factor | `K`, `X` |
+| `C₀ … C₃` | Muskingum coefficients (eqs. 17-8 to 17-11) | `mC0` … `mC3` |
+| `Q = xA^m` | power-law relation of discharge and flow area | `x`, `m`, `A` |
+| `c`, `V` | wave celerity, mean velocity `Q/A` | `c`, `V` |
+| `T`, `S₀`, `Δx` | top width, slope, routing distance step | `T`, `S`, `Δx` |
+| `Cg`, `Dg` | Courant number `cΔt/Δx`, grid Reynolds number `Q/(TScΔx)` | `courant`, `gridReynolds` |
+
+## Step 1: continuity and the storage-indication step (`Continuity.lean`)
+
+Every routing method starts here. Over one interval the average inflow minus the average
+outflow, times the interval, is the change in storage. The handbook writes this three ways.
+Lean shows they are one statement. It then proves the two facts the storage-indication method
+needs: one outflow per step, and when that outflow can be negative.
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `Continuity` (def) | `Δt/2 (I₁ + I₂) − Δt/2 (O₁ + O₂) = S₂ − S₁` | Eq. 17-2: volume in minus volume out equals the change in storage |
+| `continuity_iff_average` | eq. 17-1 with `Ī, Ō` ⇔ eq. 17-2 | Writing it with average rates changes nothing |
+| `mass_balance` | `Σ inflow volumes − Σ outflow volumes = S_N − S_0` | Add up a whole storm and the books balance exactly; no water is created or lost by the method |
+| `volume_in_eq_out` | if `S_N = S_0` then inflow volume = outflow volume | Once the pond drains back to where it started, everything that came in has gone out |
+| `storage_le_of_outflow_le` | for increasing storage `V(h)` and outflow `Q(h)`, `Q(h₁) ≤ Q(h₂) ⇒ V(h₁) ≤ V(h₂)` | A stage–storage curve (Module 4) and a rating curve (Module 5) that both rise with stage give storage that rises with outflow: the `S(O)` this module needs |
+| `indication` (def) | `ψ(O) = S(O)/Δt + O/2` | The quantity the working curve plots against outflow |
+| `carry` (def) | `φ(O) = S(O)/Δt − O/2` | The known part brought forward from the start of the interval |
+| `indication_eq_carry_add` | `ψ = φ + O` | The two differ by the outflow itself |
+| `continuity_iff_indication` | eq. 17-2 ⇔ eq. 17-3 `ψ(O₂) = (I₁ + I₂)/2 + φ(O₁)` | The storage-indication equation is continuity rearranged, nothing more |
+| `indication_strictMonoOn` | `S` non-decreasing ⇒ `ψ` strictly increasing | More outflow always means a larger working-curve value |
+| `step_unique` | two outflows with the same `ψ` are equal | Each step has at most one answer |
+| `step_existsUnique` | continuous, non-decreasing `S` and `ψ(0) ≤ r ≤ ψ(O_max)` ⇒ exactly one `O₂` | Each step has exactly one answer (intermediate value theorem) |
+| `half_le_iff_dt_le` | `O/2 ≤ S/Δt ⇔ Δt ≤ 2S/O` | The handbook's two ways of writing the time-step condition agree |
+| `le_indication_iff` | `O ≤ ψ(O) ⇔ O/2 ≤ S/Δt` | "The working curve is on or right of the line of equal values" is the same condition |
+| `recession_nonneg_iff` | with no inflow, a non-negative `O₂` exists ⇔ `O₁/2 ≤ S(O₁)/Δt` | **The handbook's warning, proved**: negative outflows on the recession happen exactly when `Δt > 2S/O` |
+| `outflow_nonneg` | non-negative inflow and `O₁/2 ≤ S(O₁)/Δt` ⇒ `O₂ ≥ 0` | Under that condition the method never produces negative flow |
+
+Figure: [routing_working_curve.png](figures/routing_working_curve.png).
+
+## Step 2: level-pool peak results (`LevelPool.lean`)
+
+These are the properties engineers rely on when sizing a detention pond. They need storage to
+rise with outflow, and (for the peak bound) the carried term `S/Δt − O/2` not to decrease with
+outflow, that is `dS/dO ≥ Δt/2`. For a linear reservoir `S = KO` this is `Δt ≤ 2K`.
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `outflow_rises_iff` | `O₁ < O₂ ⇔ (O₁ + O₂)/2 < (I₁ + I₂)/2` | Outflow rises during a step exactly when, on average, more is coming in than going out (storage is filling) |
+| `step_le_of_le` | `O₁ ≤ M` and `(I₁ + I₂)/2 ≤ M` ⇒ `O₂ ≤ M` | One step cannot push the outflow above a level that both the old outflow and the inflow stay under |
+| `IsRouting` (def) | every step satisfies eq. 17-3 with `O ≥ 0` | A complete storage-indication routing |
+| `IsRouting.continuity` | a routing satisfies eq. 17-2 at every step | So Step 1's mass balance applies to it |
+| `outflow_le_inflow_peak` | inflow `≤ M` always, `O₀ ≤ M` ⇒ outflow `≤ M` always | **Peak attenuation**: a level pool never raises the peak |
+| `step_rising` | `O₁ ≤ I₁ ≤ I₂` ⇒ `O₁ ≤ O₂ ≤ I₂` | On a rising inflow the outflow rises but stays below the inflow |
+| `rising_limb` | inflow rising up to step `p` ⇒ outflow below inflow and rising up to `p` | So the outflow cannot peak while the inflow is still rising |
+| `peak_on_inflow` | continuous form `dS/dt = I − O`; at a local max of `O`, `I = O` | **The outflow peak lies on the inflow curve**: the pond outflow peaks exactly when it meets the falling inflow |
+| `peak_le_inflow_max` | hence `O_peak ≤ max I` | The continuous form of peak attenuation |
+
+Figures: [routing_ex171_hydrographs.png](figures/routing_ex171_hydrographs.png),
+[routing_ex172_reservoir.png](figures/routing_ex172_reservoir.png).
+
+## Step 3: the Muskingum method (`Muskingum.lean`)
+
+Muskingum replaces the storage–outflow curve with `S = K[XI + (1 − X)O]`, storage that depends
+on inflow as well. Lean derives the handbook's routing equation from continuity, proves when
+its coefficients are safe, and shows its two limits: the linear reservoir and pure translation.
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `muskStorage` (def) | `S = K(XI + (1 − X)O)` | Eq. 17-6, wedge plus prism storage |
+| `mC0` … `mC3` (defs) | eqs. 17-11, 17-8, 17-9, 17-10 | The routing coefficients |
+| `mC0_pos` | `Δt, K > 0`, `X ≤ 1` ⇒ `C₀ > 0` | The denominator is never zero for the handbook's `X` |
+| `mC_sum` | `C₁ + C₂ + C₃ = 1` | The handbook's check, proved for all values |
+| `musk_step_iff` | continuity + Muskingum storage ⇔ `O₂ = C₁I₁ + C₂I₂ + C₃O₁` | **Eq. 17-7 derived**: the routing equation is continuity, not an extra assumption, and its outflow is the only consistent one |
+| `mC1_nonneg_iff` | `C₁ ≥ 0 ⇔ −2X ≤ Δt/K` | Always true for `X ≥ 0` |
+| `mC2_nonneg_iff` | `C₂ ≥ 0 ⇔ 2X ≤ Δt/K` | The interval must not be too short |
+| `mC3_nonneg_iff` | `C₃ ≥ 0 ⇔ Δt/K ≤ 2(1 − X)` | The interval must not be too long |
+| `mC_nonneg_iff` | all `≥ 0 ⇔ 2|X| ≤ Δt/K ≤ 2(1 − X)` | The exact safe window for the time step |
+| `muskRoute` (def) | eq. 17-7 at every interval | A complete Muskingum routing |
+| `muskRoute_linear` | routing `aI + bJ` = `a`·routing `I` + `b`·routing `J` | Superposition: hydrographs can be routed separately and added |
+| `muskRoute_nonneg` | coefficients, inflow, start `≥ 0` ⇒ outflow `≥ 0` | No negative flow inside the safe window |
+| `muskRoute_le` | coefficients `≥ 0`, sum 1 ⇒ outflow never exceeds the inflow peak | Peak attenuation for Muskingum |
+| `muskRoute_continuity` | the routing satisfies eq. 17-5 with Muskingum storage | Every step is a continuity step |
+| `muskRoute_mass_balance` | inflow volume − outflow volume = change in Muskingum storage | Volume is conserved over the whole storm |
+| `musk_X0_eq_indication` | `X = 0`: Muskingum step ⇔ storage-indication step with `S = KO` | The handbook's "S is KO (reservoir routing assumption)": Muskingum with `X = 0` is level-pool routing of a linear reservoir |
+| `musk_X0_coeffs` | `X = 0`: `C₁ = C₂ = Δt/(Δt + 2K)`, `C₃ = (2K − Δt)/(Δt + 2K)` | The linear-reservoir coefficients |
+| `musk_X0_C3_nonneg_iff` | `X = 0`: `C₃ ≥ 0 ⇔ Δt ≤ 2K` | The same as Step 1's `Δt ≤ 2S/O` with `S = KO` |
+| `musk_translation` | `X = ½`, `Δt = K`: `C₁ = 1`, `C₂ = C₃ = 0` | The no-attenuation limit of §630.1701 |
+| `muskRoute_translation` | then `O(n+1) = I(n)` | The hydrograph moves one interval downstream unchanged |
+
+Figures: [routing_muskingum_coefficients.png](figures/routing_muskingum_coefficients.png),
+[routing_muskingum_limits.png](figures/routing_muskingum_limits.png).
+
+## Step 4: Muskingum-Cunge (`Cunge.lean`)
+
+Muskingum-Cunge computes `K` and `X` from the channel instead of calibrating them: `X` is chosen
+so the numerical scheme spreads the flood as much as physical diffusion would. Lean derives the
+celerity, proves the equal-diffusivity choice, and shows what the handbook's dimensionless
+numbers mean for the coefficients.
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `celerity_hasDerivAt` | `Q = xA^m` ⇒ `dQ/dA = mQ/A` | Eq. 17-25, by differentiation |
+| `celerity_eq_mV` | `mQ/A = mV` | Eq. 17-26: the flood wave moves `m` times as fast as the water |
+| `wide_channel_celerity` | Manning wide channel: `c = (5/3)V` | Eq. 17-28 |
+| `velocity_lt_celerity_iff` | `V < mV ⇔ m > 1` | Why WinTR-20 does not allow `m < 1`: the wave would be slower than the water |
+| `cungeK_eq` | `K = Δx/(mV) = (Δx/V)/m` | `K` is the water travel time divided by `m` |
+| `cungeK_strictAntiOn` | `K` decreases as `m` increases | The handbook's "m is inversely related to the travel time" |
+| `kinematic_wave` | `Q = g(A)`, `g' = c`, continuity ⇒ `∂Q/∂t = −c ∂Q/∂x` | The celerity is the speed at which discharge travels (eqs. 17-14, 17-24) |
+| `travelling_wave` | `Q(x, t) = f(t − x/c)` solves `∂Q/∂t + c ∂Q/∂x = 0` | A pure kinematic wave translates the hydrograph without changing it |
+| `mcX` (def) | `X = ½(1 − Q/(TScΔx))` | Eq. 17-20 |
+| `gridReynolds` (def) | `Dg = Q/(TScΔx)` | Eq. 17-34 |
+| `mcX_iff_diffusivity` | eq. 17-20 ⇔ `cΔx(½ − X) = Q/(2TS)` | **Eq. 17-20 is exactly "numerical diffusion = physical diffusion"** (eq. 17-19) |
+| `gridReynolds_eq` | `Dg = 1 − 2X` | Eq. 17-35 |
+| `mcX_eq_gridReynolds` | `X = (1 − Dg)/2` | The same, solved for `X` |
+| `gridReynolds_pos` | `Dg > 0` for positive flow | |
+| `mcX_lt_half` | `X < ½` | Muskingum-Cunge never reaches the pure-translation limit |
+| `mcX_nonneg_iff` | `X ≥ 0 ⇔ Δx ≥ Q/(TSc)` | Why the handbook says X "may be positive or negative": short distance steps give negative `X` |
+| `mcX_strictMonoOn` | `X` increases with `Δx` | |
+| `courant` (def) | `Cg = cΔt/Δx` | Eq. 17-32 |
+| `courant_eq_dt_div_K` | `Cg = Δt/K` with `K = Δx/c` | Eq. 17-33 |
+| `mc_coeffs` | `C₀ = Cg + Dg + 1`, `C₁ = (Cg − Dg + 1)/C₀`, `C₂ = (Cg + Dg − 1)/C₀`, `C₃ = (1 + Dg − Cg)/C₀` | The coefficients depend only on the two dimensionless numbers |
+| `mc_nonneg_iff` | all `≥ 0 ⇔ |1 − Dg| ≤ Cg ≤ 1 + Dg` | Step 3's safe window in Muskingum-Cunge terms |
+| `criticalDg` (def) | `e^{2.3 Cg}` | Eq. 17-36, the accuracy limit |
+| `criticalDg_strictMono` | increasing in `Cg` | A larger Courant number allows a larger `Dg` |
+| `one_lt_criticalDg` | `> 1` for `Cg > 0` | |
+| `le_criticalDg_of` | `Dg ≤ 1 + 2.3Cg + (2.3Cg)²/2 ⇒ Dg ≤ e^{2.3Cg}` | A check of the limit that needs no exponential table |
+
+Figures: [routing_mc_weighting_factor.png](figures/routing_mc_weighting_factor.png),
+[routing_mc_nonneg_region.png](figures/routing_mc_nonneg_region.png).
+
+## Check: published examples (`Example.lean`)
+
+The tables are entered exactly as printed, as rational numbers, and every check is exact
+arithmetic on them. `interp` is straight-line interpolation in a table, the way the handbook
+reads its working curves. Full results: [VALIDATION.md](VALIDATION.md).
+
+| Theorem | Plain English |
+|---|---|
+| `interp`, `tab` (defs) | Interpolation in a table; the `n`-th entry of a table |
+| `ex171_travel_time` | Eq. 17-4: `Tt = 0.8125` h, printed 0.813 |
+| `ex171O`, `ex171S`, `ex171P`, `ex171I`, `ex171Avg`, `ex171W`, `ex171Out` (defs) | Tables 17-5 and 17-7 as printed |
+| `ex171_working_curve` | Table 17-5 column 5 = column 4 + half of column 1 |
+| `ex171_carry` | `S/Δt − O/2` starts at 0 and increases at every node: Steps 1 and 2 apply |
+| `ex171_avg` | Column 3 is the rounded average inflow |
+| `ex171_col4`, `ex171_col4_off_by_one` | Column 4 follows eq. 17-3 in 14 of 18 rows; 4 rows are off by exactly 1 |
+| `ex171_outflow`, `ex171_outflow_two` | The printed outflow is the working-curve reading, rounded, in 16 of 18 rows; the other two are within 1 |
+| `ex171_rises` | Every row obeys `outflow_rises_iff` |
+| `ex171_peak` | Peak 3,827 at 3.0 h < 5,000 at 2.0 h; the inflow drops below the outflow just before the outflow peak |
+| `ex172E` … `ex172Out`, `ex172Curve` (defs) | Tables 17-11 and 17-12 as printed; which working curve each row uses |
+| `ex172_working_curves` | Table 17-11 columns agree within 1 (rounded separately) |
+| `ex172_carry` | Both working curves (0.5 and 0.1 day) meet Steps 1 and 2's conditions |
+| `ex172_avg` | Column 3 is the rounded average inflow |
+| `ex172_col4`, `ex172_col4_close` | Column 4 follows eq. 17-3 in 28 of 32 rows; the others are within 2 |
+| `ex172_outflow`, `ex172_outflow_two` | Outflow reading correct, rounded, in 33 of 35 rows; the other two within 1 |
+| `ex172_switch_4_5`, `ex172_switch_6_0` | At each change of working curve the handbook carries the unrounded outflow |
+| `ex172_rises` | Every routing row obeys `outflow_rises_iff` |
+| `ex172_peak` | Peak 364 at 5.3 to 5.4 days < 2,002; the inflow crosses 364 between those rows |
+| `ex172_peak_storage` | Peak storage 646.4 ft³/s-days, elevation 589.9 ft, 1,282 acre-ft |
+| `ex174_celerity`, `ex174_dx`, `ex174_X`, `ex174_K` | `c = 4.297`, `Δx = 2,735`, `X = −0.254`, `K = 605.07` |
+| `ex174_coeffs`, `ex174_sum` | `C₀ = 3.103`, `C₁ = 0.028`, `C₂ = 0.355`, `C₃ = 0.617`, sum 1 |
+| `ex174_Cg_Dg`, `ex174_within_limit` | `Cg = 0.595`, `Dg = 1.508`, below `e^{2.3Cg}` |
+| `ex174_nonneg` | All three coefficients non-negative, so `muskRoute_le` applies |
+| `ex174I`, `ex174O` (defs) | Table 17-18 as printed |
+| `ex174_table`, `ex174_table_round` | All 36 outflows within 0.0065 of eq. 17-7; 33 within 0.005 |
+| `ex174_peak` | Peak 645.72 at 13.1 h < 684.18 at 12.9 h; the inflow crosses the outflow just before the outflow peak |
+
+Figure: [routing_ex174_muskingum_cunge.png](figures/routing_ex174_muskingum_cunge.png).
+
+## Theorem network
+
+The network (Mermaid diagram and table) is in [network.md](network.md); one picture per step:
+`network_Continuity.png`, `network_LevelPool.png`, `network_Muskingum.png`,
+`network_Cunge.png`, `network_Example.png`.
