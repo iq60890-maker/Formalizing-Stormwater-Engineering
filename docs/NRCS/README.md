@@ -517,6 +517,3 @@ uses from earlier steps shown as grey boxes:
 - Step 6: [network_TimeSeries.png](network_TimeSeries.png)
 - Step 7: [network_Lambda.png](network_Lambda.png)
 - Step 7b: [network_Composite.png](network_Composite.png)
-
-Step 5 closed the two gaps the setup session found: `Q_eq_of_proportionality` now links the
-derivation `runoff_of_proportionality` to the Step 2 `Q`, and `Ia_nonneg` has its docstring.

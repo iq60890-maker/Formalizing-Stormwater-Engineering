@@ -27,7 +27,7 @@ plt.rcParams.update({
 
 
 def save(fig, outdir, name, formats=("png",)):
-    """Write `name.png` into `outdir` (one file per graph, see DECISIONS.md, Settled, 2026-12-17)."""
+    """Write `name.png` into `outdir` (one file per graph)."""
     outdir.mkdir(parents=True, exist_ok=True)
     for ext in formats:
         fig.savefig(outdir / f"{name}.{ext}")

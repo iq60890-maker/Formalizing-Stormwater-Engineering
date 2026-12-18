@@ -10,7 +10,7 @@ authors:
 repository-code: "https://github.com/iq60890-maker/Formalizing-Stormwater-Engineering"
 license: Apache-2.0
 version: 1.0.0
-# Fill in after the v1.0.0 release is archived on Zenodo (see docs/RELEASE.md):
+# Fill in after the v1.0.0 release is archived on Zenodo:
 # doi: 10.5281/zenodo.XXXXXXX
 # date-released: YYYY-MM-DD
 abstract: >-
