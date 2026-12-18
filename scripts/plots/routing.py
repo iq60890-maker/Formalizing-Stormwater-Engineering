@@ -1,0 +1,239 @@
+"""Figures for the routing module (docs/Routing/figures/).
+
+Each function mirrors a Lean definition or a published table checked in
+StormwaterLean/Routing/ and each figure names the theorems it illustrates. PNG only, one graph
+per image.
+
+Usage:  python3 scripts/plots/routing.py [output_dir]
+"""
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+
+from style import SERIES, TEXT_2, caption, plt
+from style import save as _save
+
+
+def save(fig, out, name):
+    _save(fig, out, name, formats=("png",))
+
+
+# --- the formulas, exactly as defined in Lean ---------------------------------
+def coeffs(dt, K, X):
+    """mC1, mC2, mC3 (NEH eqs. 17-8 to 17-11)."""
+    r = dt / K
+    c0 = r + 2 * (1 - X)
+    return (r + 2 * X) / c0, (r - 2 * X) / c0, (2 * (1 - X) - r) / c0
+
+
+def musk_route(c1, c2, c3, o0, inflow):
+    """muskRoute (eq. 17-7 at every interval)."""
+    out = [o0]
+    for n in range(1, len(inflow)):
+        out.append(c1 * inflow[n - 1] + c2 * inflow[n] + c3 * out[-1])
+    return out
+
+
+# --- published tables (as entered in Example.lean) -----------------------------
+T171 = [0.5 * k for k in range(19)]
+I171 = [0, 1250, 2500, 3750, 5000, 4375, 3750, 3125, 2500, 1875, 1250, 625, 0, 0, 0, 0, 0, 0, 0]
+O171 = [0, 290, 1016, 1887, 2881, 3620, 3827, 3645, 3292, 2851, 2336, 1778, 1173, 661, 348, 175,
+        80, 42, 30]
+WC_O = [0, 50, 150, 300, 800, 1500, 3500, 5000, 7000, 10000]
+WC_P = [0, 168.6, 348.9, 643.9, 1701.4, 3350.0, 8355.6, 11575.0, 14722.2, 19263.9]
+
+T172 = [0.5 * k for k in range(10)] + [4.6 + 0.1 * k for k in range(15)] + \
+       [6.5 + 0.5 * k for k in range(8)]
+I172 = [0, 70, 79, 84, 88, 99, 110, 128, 156, 245, 269, 308, 380, 522, 2002, 1049, 577, 393, 312,
+        267, 217, 200, 184, 174, 164, 138, 118, 106, 94, 88, 82, 75, 67]
+O172 = [0, 3, 9, 19, 31, 45, 59, 74, 92, 115, 119, 122, 127, 134, 212, 358, 363, 364, 364, 363,
+        362, 360, 359, 357, 355, 249, 174, 147, 142, 137, 132, 126, 120]
+
+T174 = [10.0 + 0.1 * k for k in range(37)]
+I174 = [0.00, 0.74, 1.13, 1.63, 2.27, 3.06, 4.01, 5.15, 6.48, 8.03, 9.82, 11.89, 14.29, 17.09,
+        20.37, 24.27, 29.31, 37.03, 50.70, 76.68, 119.72, 179.04, 254.20, 344.67, 442.98, 533.83,
+        604.92, 652.85, 678.15, 684.18, 672.05, 645.30, 608.62, 562.41, 509.94, 459.53, 416.94]
+O174 = [0.00, 0.26, 0.58, 0.97, 1.45, 2.04, 2.77, 3.65, 4.70, 5.93, 7.37, 9.04, 10.99, 13.25,
+        15.88, 18.99, 22.80, 28.03, 36.33, 51.06, 76.15, 113.90, 165.53, 231.61, 309.81, 393.07,
+        472.22, 540.06, 592.24, 627.28, 644.77, 645.72, 632.54, 606.97, 571.28, 529.89, 487.82]
+
+
+def hydrograph(ax, t, inflow, outflow, unit):
+    ax.plot(t, inflow, color=SERIES[0], marker="o", ms=3, label="inflow (printed)")
+    ax.plot(t, outflow, color=SERIES[1], marker="o", ms=3, label="outflow (printed)")
+    ip = int(np.argmax(inflow))
+    op = int(np.argmax(outflow))
+    ax.annotate(f"inflow peak {inflow[ip]:,g}", (t[ip], inflow[ip]), xytext=(8, 4),
+                textcoords="offset points", color=SERIES[0], fontsize=9)
+    ax.annotate(f"outflow peak {outflow[op]:,g}", (t[op], outflow[op]), xytext=(8, 4),
+                textcoords="offset points", color=SERIES[1], fontsize=9)
+    ax.set_ylabel(f"discharge ({unit})")
+    ax.legend(loc="upper right")
+
+
+# --- figures -------------------------------------------------------------------
+def fig_ex171(out):
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    hydrograph(ax, T171, I171, O171, "ft³/s")
+    ax.set_xlabel("time (h)")
+    ax.set_title("NEH 630 Example 17-1: channel reach, storage-indication")
+    caption(ax, "Outflow peak 3,827 < inflow peak 5,000; it occurs at 3.0 h, just after the "
+            "inflow drops below the outflow (2.5 to 3.0 h).\nLean: ex171_peak, ex171_rises, "
+            "ex171_col4, ex171_outflow (Routing/Example.lean); outflow_le_inflow_peak, "
+            "peak_on_inflow.")
+    save(fig, out, "routing_ex171_hydrographs")
+
+
+def fig_working_curve(out):
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    ax.plot(WC_P, WC_O, color=SERIES[0], marker="o", ms=4,
+            label="working curve  S₂/Δt + O₂/2  (Table 17-5)")
+    top = 20000
+    ax.plot([0, top], [0, top], color=TEXT_2, lw=1, ls=":", label="line of equal values")
+    ax.set_xlim(0, top)
+    ax.set_ylim(0, 10500)
+    ax.set_xlabel("S₂/Δt + O₂/2 (ft³/s)")
+    ax.set_ylabel("outflow O₂ (ft³/s)")
+    ax.set_title("Working curve stays right of the line of equal values")
+    ax.legend(loc="upper left")
+    caption(ax, "Horizontal gap to the dotted line = S₂/Δt − O₂/2, which starts at 0 and "
+            "increases: no negative outflow and peak attenuation.\nLean: ex171_carry "
+            "(Routing/Example.lean); recession_nonneg_iff, outflow_nonneg, step_existsUnique "
+            "(Continuity.lean); outflow_le_inflow_peak.")
+    save(fig, out, "routing_working_curve")
+
+
+def fig_ex172(out):
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    hydrograph(ax, T172, I172, O172, "ft³/s")
+    ax.set_xlabel("time (days)")
+    ax.set_title("NEH 630 Example 17-2: reservoir, storage-indication")
+    caption(ax, "Outflow peak 364 at 5.3 to 5.4 days, where the falling inflow crosses it "
+            "(393 → 312); Δt = 0.1 day from 4.5 to 6.0 days.\nLean: ex172_peak, ex172_rises, "
+            "ex172_outflow, ex172_switch_4_5, ex172_peak_storage (Routing/Example.lean).")
+    save(fig, out, "routing_ex172_reservoir")
+
+
+def fig_ex174(out):
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    hydrograph(ax, T174, I174, O174, "ft³/s")
+    recomputed = musk_route(0.028, 0.355, 0.617, 0.0, I174)
+    ax.plot(T174, recomputed, color="#191919", lw=1, ls="--",
+            label="eq. 17-7 with C = 0.028, 0.355, 0.617")
+    ax.legend(loc="upper left")
+    ax.set_xlabel("time (h)")
+    ax.set_title("NEH 630 Example 17-4: Muskingum-Cunge")
+    caption(ax, "Each printed outflow is within 0.0065 ft³/s of eq. 17-7 applied to the "
+            "printed values; peak 645.72 at 13.1 h < 684.18 at 12.9 h.\nLean: ex174_table, "
+            "ex174_peak, ex174_coeffs, ex174_nonneg (Routing/Example.lean); muskRoute_le.")
+    save(fig, out, "routing_ex174_muskingum_cunge")
+
+
+def fig_coeffs(out):
+    X = 0.2
+    r = np.linspace(0.05, 2.5, 500)
+    c1, c2, c3 = coeffs(r, 1.0, X)
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    ax.plot(r, c1, color=SERIES[0], label="C₁ (inflow, start)")
+    ax.plot(r, c2, color=SERIES[1], label="C₂ (inflow, end)")
+    ax.plot(r, c3, color=SERIES[2], label="C₃ (outflow, start)")
+    ax.axhline(0, color=TEXT_2, lw=1)
+    ax.axvspan(2 * X, 2 * (1 - X), color=SERIES[2], alpha=0.08)
+    ax.text(2 * X + 0.03, -0.32, "all ≥ 0:  2|X| ≤ Δt/K ≤ 2(1 − X)", color=TEXT_2, fontsize=9)
+    ax.set_xlabel("Δt / K")
+    ax.set_ylabel("coefficient")
+    ax.set_title("Muskingum coefficients for X = 0.2")
+    ax.legend(loc="upper right")
+    caption(ax, "The three always sum to 1; all are non-negative exactly in the shaded band.\n"
+            "Lean: mC_sum, mC1_nonneg_iff, mC2_nonneg_iff, mC3_nonneg_iff, mC_nonneg_iff "
+            "(Routing/Muskingum.lean).")
+    save(fig, out, "routing_muskingum_coefficients")
+
+
+def fig_limits(out):
+    # Illustrative triangular inflow, K = 1 interval: linear reservoir, X = 0.25, translation.
+    n = 25
+    inflow = [0.0] * n
+    for k in range(n):
+        inflow[k] = max(0.0, 100 * (1 - abs(k - 5) / 4)) if k <= 9 else 0.0
+    t = list(range(n))
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    ax.plot(t, inflow, color="#191919", lw=2.5, label="inflow")
+    for X, col, lab in [(0.0, SERIES[0], "X = 0 (linear reservoir)"),
+                        (0.25, SERIES[1], "X = 0.25"),
+                        (0.5, SERIES[2], "X = 0.5 (pure translation)")]:
+        c = coeffs(1.0, 1.0, X)
+        ax.plot(t, musk_route(*c, 0.0, inflow), color=col, marker="o", ms=3, label=lab)
+    ax.set_xlabel("time (intervals, Δt = K)")
+    ax.set_ylabel("discharge (illustrative units)")
+    ax.set_title("Muskingum between its two limits (Δt = K)")
+    ax.legend(loc="upper right")
+    caption(ax, "Illustrative hydrograph. X = 0.5 shifts the inflow one interval unchanged; "
+            "smaller X attenuates more.\nLean: musk_translation, muskRoute_translation, "
+            "musk_X0_eq_indication, musk_X0_coeffs, muskRoute_le (Routing/Muskingum.lean).")
+    save(fig, out, "routing_muskingum_limits")
+
+
+def fig_mc_region(out):
+    cg = np.linspace(0, 2.0, 400)
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    dg = np.linspace(0, 4.5, 400)
+    lo = np.abs(1 - dg)
+    hi = 1 + dg
+    ax.fill_betweenx(dg, lo, np.minimum(hi, 2.0), color=SERIES[0], alpha=0.12,
+                     label="all coefficients ≥ 0:  |1 − Dg| ≤ Cg ≤ 1 + Dg")
+    ax.plot(cg, np.exp(2.3 * cg), color=SERIES[1], label="accuracy limit  Dg = e^{2.3 Cg}")
+    ax.plot([360 / 605.07], [1.508], "o", color="#191919", ms=7,
+            label="Example 17-4: Cg = 0.595, Dg = 1.508")
+    ax.set_xlim(0, 2.0)
+    ax.set_ylim(0, 4.5)
+    ax.set_xlabel("Courant number Cg = Δt / K")
+    ax.set_ylabel("grid Reynolds number Dg = 1 − 2X")
+    ax.set_title("Muskingum-Cunge: where the coefficients are non-negative")
+    ax.legend(loc="upper right")
+    caption(ax, "Within the accuracy limit means below the orange curve (eq. 17-36).\n"
+            "Lean: mc_coeffs, mc_nonneg_iff, gridReynolds_eq, courant_eq_dt_div_K, "
+            "criticalDg_strictMono (Cunge.lean); ex174_within_limit, ex174_nonneg.")
+    save(fig, out, "routing_mc_nonneg_region")
+
+
+def fig_x_vs_dx(out):
+    # Example 17-4 hydraulics: Q = 684.18, T = 44.6, S = 0.00091, c = 4.297
+    Q, T, S, c = 684.18, 44.6, 0.00091, 4.297
+    dx = np.linspace(500, 12000, 500)
+    X = 0.5 * (1 - Q / (T * S * c * dx))
+    d0 = Q / (T * S * c)
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    ax.plot(dx, X, color=SERIES[0], label="X = ½ (1 − Q / (T S c Δx))  (eq. 17-20)")
+    ax.axhline(0.5, color=TEXT_2, lw=1, ls=":")
+    ax.axhline(0, color=TEXT_2, lw=1)
+    ax.axvline(d0, color=TEXT_2, lw=1, ls=":")
+    ax.text(d0 + 150, -1.4, f"X = 0 at Δx = Q/(T S c) ≈ {d0:,.0f} ft", color=TEXT_2, fontsize=9)
+    ax.plot([2600], [0.5 * (1 - Q / (T * S * c * 2600))], "o", color=SERIES[1], ms=7,
+            label="Example 17-4: Δx = 2,600 ft, X = −0.254")
+    ax.set_ylim(-2.5, 0.7)
+    ax.set_xlabel("routing distance step Δx (ft)")
+    ax.set_ylabel("weighting factor X")
+    ax.set_title("Muskingum-Cunge X rises with Δx and stays below ½")
+    ax.legend(loc="lower right")
+    caption(ax, "Hydraulics of Example 17-4. Lean: mcX_iff_diffusivity, mcX_lt_half, "
+            "mcX_nonneg_iff, mcX_strictMonoOn (Cunge.lean); ex174_X.")
+    save(fig, out, "routing_mc_weighting_factor")
+
+
+def main():
+    out = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/Routing/figures")
+    fig_ex171(out)
+    fig_working_curve(out)
+    fig_ex172(out)
+    fig_ex174(out)
+    fig_coeffs(out)
+    fig_limits(out)
+    fig_mc_region(out)
+    fig_x_vs_dx(out)
+
+
+if __name__ == "__main__":
+    main()

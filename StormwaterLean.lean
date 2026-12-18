@@ -26,4 +26,8 @@ import StormwaterLean.Outlets.Weir
 import StormwaterLean.Outlets.Submergence
 import StormwaterLean.Outlets.Stages
 import StormwaterLean.Outlets.Example
-import StormwaterLean.Routing.Basic
+import StormwaterLean.Routing.Continuity
+import StormwaterLean.Routing.LevelPool
+import StormwaterLean.Routing.Muskingum
+import StormwaterLean.Routing.Cunge
+import StormwaterLean.Routing.Example

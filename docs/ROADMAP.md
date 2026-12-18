@@ -64,21 +64,33 @@ HEC-22 and HDS-5 were not reachable from the build sandbox; this module uses the
 
 | Step | Content | Status |
 |---|---|---|
-| 1 | Orifice: Bernoulli to `v = √(2gh)` (unique non-negative root), `Q = C_d a √(2gh)` with `C_d = C_c C_v`; zero at zero head, strictly increasing, continuous, `Q(4h) = 2Q(h)`; unique head `Q²/(2g C_d² a²)`; submerged orifice | 🔜 (awaiting review) |
-| 2 | Weir by integrating orifice strips: `C_w = (2/3) C_d √(2g)`, 3.33 ⇔ `C_d ≈ 0.6224`, 3.1 ⇔ 0.5794; monotone, `k^{3/2}` scaling; contracted formula = eq. 3-26 with N = 2, rises only up to `H = 3L`, zero at `5L`; eq. 3-29 is the exact strip integral with approach velocity and lies between eqs. 3-25 and 3-27; V-notch `(8/15) C_d √(2g) tan(θ/2) H^{5/2}`; 2.52 `H^{2.47}` below the 5/2 law exactly for `H > 1` ft | 🔜 (awaiting review) |
-| 3 | Villemonte eq. 3-28: factor in [0, 1], 1 at no tailwater, 0 at equal levels, strictly decreasing; unique 10 % ratio, between 0.38 and 0.40 (factor at 0.4 is below 0.9) | 🔜 (awaiting review) |
-| 4 | Control = smaller of weir and orifice capacity: monotone and continuous (no jump at the control change); riser changes control exactly once, at `h* = C_d a √(2g)/(C_w L)`; stages add monotonically; two-stage rule with conduit cap | 🔜 (awaiting review) |
-| check | EFH gabion drop structure: 88 and 77 cfs reproduced (unrounded free flow gives 76); NEH 630 Table 17-10: every total reproduced by the min rule, control changes at 585 and 588.5 ft as the text says | 🔜 (awaiting review) |
+| 1 | Orifice: Bernoulli to `v = √(2gh)` (unique non-negative root), `Q = C_d a √(2gh)` with `C_d = C_c C_v`; zero at zero head, strictly increasing, continuous, `Q(4h) = 2Q(h)`; unique head `Q²/(2g C_d² a²)`; submerged orifice | ✅ |
+| 2 | Weir by integrating orifice strips: `C_w = (2/3) C_d √(2g)`, 3.33 ⇔ `C_d ≈ 0.6224`, 3.1 ⇔ 0.5794; monotone, `k^{3/2}` scaling; contracted formula = eq. 3-26 with N = 2, rises only up to `H = 3L`, zero at `5L`; eq. 3-29 is the exact strip integral with approach velocity and lies between eqs. 3-25 and 3-27; V-notch `(8/15) C_d √(2g) tan(θ/2) H^{5/2}`; 2.52 `H^{2.47}` below the 5/2 law exactly for `H > 1` ft | ✅ |
+| 3 | Villemonte eq. 3-28: factor in [0, 1], 1 at no tailwater, 0 at equal levels, strictly decreasing; unique 10 % ratio, between 0.38 and 0.40 (factor at 0.4 is below 0.9) | ✅ |
+| 4 | Control = smaller of weir and orifice capacity: monotone and continuous (no jump at the control change); riser changes control exactly once, at `h* = C_d a √(2g)/(C_w L)`; stages add monotonically; two-stage rule with conduit cap | ✅ |
+| check | EFH gabion drop structure: 88 and 77 cfs reproduced (unrounded free flow gives 76); NEH 630 Table 17-10: every total reproduced by the min rule, control changes at 585 and 588.5 ft as the text says | ✅ |
 
-## 6. Routing (NEH 630 Ch. 17, TR-20; Muskingum–Cunge)
+## 6. Routing (NEH 630 Ch. 17: storage-indication, Muskingum, Muskingum-Cunge)
 
-Storage-indication: existence and uniqueness of each step's outflow, mass balance, peak
-attenuation. Muskingum–Cunge: linearity, conservation, non-negative coefficients. ⬜
+Convex and Modified Att-Kin routing are described in NEH 630 Ch. 17 without equations, so they
+are not formalized. FHWA sources were not reachable from the build sandbox.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Continuity eqs. 17-1 to 17-3: same statement in three forms; exact mass balance over a storm (telescoping); storage-indication `S/Δt + O/2` strictly increasing, so each step has exactly one outflow (IVT); handbook rule "negative outflow when `Δt > 2S/O`" proved, and equal to the working curve lying right of the line of equal values | 🔜 (awaiting review) |
+| 2 | Level pool: outflow rises iff average outflow < average inflow; peak attenuation (outflow never exceeds the inflow peak, given `S/Δt − O/2` non-decreasing); outflow stays below inflow on the rising limb; continuous form: the outflow peak lies on the inflow curve, so it is on the falling limb | 🔜 (awaiting review) |
+| 3 | Muskingum: eq. 17-7 derived from eqs. 17-5 and 17-6 (unique outflow); coefficients sum to 1; all non-negative iff `2|X| ≤ Δt/K ≤ 2(1 − X)`; superposition; non-negative outflow and peak bound; volume conserved; `X = 0` is the linear reservoir (= storage-indication with `S = KO`, `C₃ ≥ 0 ⇔ Δt ≤ 2K`); `X = ½`, `Δt = K` is pure translation | 🔜 (awaiting review) |
+| 4 | Muskingum-Cunge: `c = dQ/dA = mQ/A = mV` from `Q = xA^m` (wide channel `m = 5/3`); wave faster than water iff `m > 1`; `K = (Δx/V)/m`; kinematic wave `∂Q/∂t + c ∂Q/∂x = 0` and its travelling solution; eq. 17-20 ⇔ equal diffusivities (17-19); `X < ½`, `X ≥ 0 ⇔ Δx ≥ Q/(TSc)`, increasing in `Δx`; `Dg = 1 − 2X`, `Cg = Δt/K`; coefficients in `Cg, Dg`, all non-negative iff `|1 − Dg| ≤ Cg ≤ 1 + Dg`; `e^{2.3Cg}` limit increasing | 🔜 (awaiting review) |
+| check | Example 17-1 (channel): column 4 exact in 14 of 18 rows (others off by 1); outflow read from the working curve in 16 of 18 (others within 1); peak 3,827 < 5,000, on the falling limb. Example 17-2 (reservoir): column 4 exact in 28 of 32 rows (others within 2); outflow in 33 of 35 (others within 1); curve changes use unrounded outflow; peak 364 where inflow crosses; peak storage 646.4, elevation 589.9, 1,282 acre-ft. Example 17-4 (Muskingum-Cunge): c, Δx, X, K, C₀–C₃, Cg, Dg reproduced; Dg below the limit; all 36 outflows within 0.0065 of eq. 17-7; peak 645.72 < 684.18 | 🔜 (awaiting review) |
 
 ## Whole-project network
 
 Whole-project network: one connected graph of every method, formula, assumption and theorem
 across all modules, built after Module 6 (requested by Eswar Chandra Pudur Vrushailapathi). ⬜
+
+## Full coverage phase
+
+Full coverage phase: formalize all remaining NRCS chapters (NEH 630, TR-55). ⬜
 
 ## Paper and website
 
