@@ -1,0 +1,42 @@
+cff-version: 1.2.0
+message: >-
+  If you use this software, please cite it using the metadata below,
+  and cite the accompanying paper listed under preferred-citation.
+title: "StormwaterLean: a Lean 4 formalization of NRCS stormwater hydrology standards"
+type: software
+authors:
+  - given-names: Eswar Chandra
+    family-names: Pudur Vrushailapathi
+repository-code: "https://github.com/iq60890-maker/Formalizing-Stormwater-Engineering"
+license: Apache-2.0
+version: 1.0.0
+# Fill in after the v1.0.0 release is archived on Zenodo (see docs/RELEASE.md):
+# doi: 10.5281/zenodo.XXXXXXX
+# date-released: YYYY-MM-DD
+abstract: >-
+  A Lean 4 and Mathlib formalization of the hydrologic and hydraulic equations
+  published in USDA-NRCS TR-55, the National Engineering Handbook Part 630
+  (Chapters 10, 15, 16 and 17) and Part 650 (Chapters 3 and 11): curve-number
+  runoff, time of concentration, the NRCS unit hydrograph, stage-storage,
+  weirs and orifices, and storage-indication and Muskingum-Cunge routing.
+  The library proves derivations from physical assumptions, bounds,
+  monotonicity and limits, and conservation, linearity and uniqueness
+  properties, with no sorry and only the standard axioms propext,
+  Classical.choice and Quot.sound.
+keywords:
+  - Lean 4
+  - Mathlib
+  - formal verification
+  - hydrology
+  - stormwater
+  - curve number
+  - TR-55
+  - NEH 630
+  - flood routing
+preferred-citation:
+  type: article
+  title: "Formalizing NRCS Stormwater Hydrology Standards in Lean 4"
+  authors:
+    - given-names: Eswar Chandra
+      family-names: Pudur Vrushailapathi
+  # Add journal, year and doi once the paper is published.

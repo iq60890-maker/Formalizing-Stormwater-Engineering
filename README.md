@@ -16,6 +16,18 @@ The aim is not to re-implement the formulas but to **prove things about them**:
 Every theorem comes with a plain-English explanation written for hydrologists, a theorem network
 (dependency graph) and, where useful, a graph of the formula.
 
+## Paper
+
+The accompanying paper, *Formalizing NRCS Stormwater Hydrology Standards in Lean 4*
+(Eswar Chandra Pudur Vrushailapathi), is in [`paper/`](paper/): the PDF
+[`stormwaterlean-paper.pdf`](paper/stormwaterlean-paper.pdf) and its LaTeX source
+[`stormwaterlean-paper.tex`](paper/stormwaterlean-paper.tex). It describes the six modules, the
+representative Lean statements, the reproduced handbook examples and the composite curve number
+storm bound `P ≤ 10/(1+λ)` in (8.33 in for λ = 0.20).
+
+At a glance: 654 theorems in 32 Lean files over six modules; an axiom audit of all 810 exported
+declarations finds only `propext`, `Classical.choice` and `Quot.sound`.
+
 ## Status
 
 | Module | Lean folder | Status |
@@ -40,6 +52,8 @@ docs/<Module>/figures/           graphs of the formulas (generated, one PNG per 
 docs/ROADMAP.md                  every step with its done condition
 docs/DECISIONS.md                open and settled decisions
 docs/CONVENTIONS.md              how Lean code and docs are written
+docs/RELEASE.md                  how to publish a release and archive it on Zenodo
+paper/                           the paper (PDF and LaTeX source)
 scripts/check.sh                 build, sorry scan, axiom audit, regenerate diagrams and figures
 scripts/Export.lean              exports all declarations to build/decls.json + axiom audit
 scripts/network.py               theorem networks from build/decls.json
@@ -68,11 +82,33 @@ pip install matplotlib numpy
 In sandboxes where `release.lean-lang.org` and `cache.mathlib.org` are blocked, see
 [docs/BUILD_OFFLINE.md](docs/BUILD_OFFLINE.md).
 
-## Trust
+## Checking the proofs
 
 - No `sorry` or `admit` anywhere (checked by `scripts/check.sh`).
 - Every declaration depends only on the standard axioms `propext`, `Classical.choice`,
   `Quot.sound` (checked automatically by `scripts/Export.lean` for every declaration).
+
+To reproduce the build and the axiom audit without regenerating the figures:
+
+```bash
+lake exe cache get
+lake build
+lake env lean --run scripts/Export.lean build/decls.json   # axiom audit of every declaration
+```
+
+The exporter fails if any declaration uses an axiom other than the three above, and writes every
+declaration with its dependencies and axioms to `build/decls.json`.
+
+## Citing
+
+Citation metadata is in [`CITATION.cff`](CITATION.cff); GitHub shows it under "Cite this
+repository". Please cite the paper in [`paper/`](paper/) together with the archived release of this
+repository.
+
+## License
+
+Copyright 2026 Eswar Chandra Pudur Vrushailapathi. Licensed under the
+[Apache License, Version 2.0](LICENSE), the same license as Lean and Mathlib.
 
 ## Authorship
 

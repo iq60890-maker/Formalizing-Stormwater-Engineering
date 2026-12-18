@@ -1,0 +1,1269 @@
+\documentclass[11pt]{article}
+
+% ------------------------------------------------------------------
+% Formalizing NRCS Stormwater Hydrology Standards in Lean 4
+% Author: Eswar Chandra Pudur Vrushailapathi
+% Compile with: pdflatex (twice)
+% ------------------------------------------------------------------
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{microtype}
+\usepackage[section]{placeins}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Lean names in running text ----------
+\usepackage{url}
+\DeclareUrlCommand\lean{\urlstyle{tt}}
+\makeatletter
+\g@addto@macro{\UrlBreaks}{\do\_\do\'}
+\makeatother
+\emergencystretch=2em
+\newcommand{\CN}{\mathit{CN}}
+
+% ---------- Lean 4 listings ----------
+\definecolor{leankw}{RGB}{0,0,160}
+\definecolor{leancm}{RGB}{90,90,90}
+\lstdefinelanguage{lean4}{
+  morekeywords={theorem,lemma,def,noncomputable,fun,if,then,else,by,let,in,Prop,Type},
+  sensitive=true,
+  morecomment=[l]{--},
+  morestring=[b]"
+}
+\lstset{
+  language=lean4,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{leankw}\bfseries,
+  commentstyle=\color{leancm}\itshape,
+  columns=fullflexible,
+  keepspaces=true,
+  frame=single,
+  framesep=4pt,
+  rulecolor=\color{black!40},
+  xleftmargin=6pt,
+  xrightmargin=6pt,
+  aboveskip=8pt,
+  belowskip=8pt,
+  breaklines=true,
+  breakindent=4em,
+  showstringspaces=false,
+  extendedchars=false,
+  literate=
+    {ℝ}{{$\mathbb{R}$}}1
+    {ℕ}{{$\mathbb{N}$}}1
+    {≤}{{$\le$}}1
+    {≥}{{$\ge$}}1
+    {≠}{{$\ne$}}1
+    {∑}{{$\sum$}}1
+    {∫}{{$\int$}}1
+    {∈}{{$\in$}}1
+    {↔}{{$\leftrightarrow$}}1
+    {→}{{$\to$}}1
+    {∃}{{$\exists$}}1
+    {∀}{{$\forall$}}1
+    {∧}{{$\wedge$}}1
+    {√}{{$\surd$}}1
+    {Δ}{{$\Delta$}}1
+    {α}{{$\alpha$}}1
+    {ι}{{$\iota$}}1
+    {ℓ}{{$\ell$}}1
+    {𝓝}{{$\mathcal{N}$}}1
+    {₀}{{$_0$}}1
+    {₁}{{$_1$}}1
+    {₂}{{$_2$}}1
+}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+
+\title{Formalizing NRCS Stormwater Hydrology Standards in Lean 4}
+\author{Eswar Chandra Pudur Vrushailapathi}
+\date{}
+
+\begin{document}
+\maketitle
+
+% ==================================================================
+\begin{abstract}
+We formalize in Lean~4 with the Mathlib library the hydrologic and hydraulic equations published
+in USDA Technical Release~55 (TR-55), National Engineering Handbook (NEH) Part~630 Chapters 10,
+15, 16 and 17, and NEH Part~650 Chapters 3 and 11. Six modules cover curve-number runoff, time of
+concentration, the NRCS unit hydrograph, stage--storage, weirs and orifices, and flood routing.
+Each handbook equation is a Lean definition over the real numbers $\mathbb{R}$, and each physical
+domain restriction (for example $0<\CN\le 100$ or $\Delta t>0$) is an explicit hypothesis of the
+theorem that needs it. The library contains 654 theorems. No file contains \texttt{sorry}, and an
+axiom audit of all 810 exported declarations finds only \texttt{propext},
+\texttt{Classical.choice} and \texttt{Quot.sound}. The theorems derive handbook equations from
+stated assumptions, prove bounds, monotonicity and limits, and prove conservation, linearity and
+uniqueness properties of the routing and convolution procedures. Worked examples printed in TR-55,
+NEH~630 and NEH~650 are reproduced inside Lean to a stated precision. Formalizing the TR-55
+area-weighted (composite) curve number produced a sharp storm-depth bound: for an
+initial-abstraction ratio $0\le\lambda<1$, runoff from the composite curve number never exceeds the
+area-weighted runoff of the sub-areas when $P\le 10/(1+\lambda)$~in, which is $8.33$~in for
+$\lambda=0.20$, and for every larger storm some pair of curve numbers reverses the inequality. We
+also describe how the proved theorems can act as a deterministic constraint layer for hydrologic
+quantities proposed by neural networks or large language models.
+\end{abstract}
+
+% ==================================================================
+\section{Introduction and Source Standards}
+\label{sec:intro}
+
+We formalized in Lean~4 the NRCS stormwater hydrology standards: the public documents of the
+USDA Natural Resources Conservation Service (NRCS) on which stormwater design in the United States
+rests. TR-55~\cite{TR55} gives the
+curve-number runoff equation and the segmental time of concentration. NEH Part~630~\cite{NEH630Ch10,NEH630Ch15draft,NEH630Ch16,NEH630Ch17}
+gives the derivation of the runoff equation, the watershed lag, the NRCS unit hydrograph and the
+flood-routing procedures. NEH Part~650~\cite{NEH650Ch3,NEH650Ch11} gives the orifice, weir and
+submergence equations and the pond-volume formulas. Hydrologic programs implement these
+equations, and comparing a program's output with a printed example checks a finite set of inputs.
+Such a comparison does not show that an equation is
+non-negative, monotone, conservative or uniquely solvable over its whole physical domain, and it
+does not show that an equation follows from the physical assumption the handbook states for it.
+
+This paper reports the result, StormwaterLean, written in Lean~4~\cite{deMoura2021}
+with Mathlib~\cite{mathlib2020}. The aim is not to re-implement the formulas but to prove
+statements about them, and to have each proof checked by the Lean kernel. Table~\ref{tab:sources}
+lists what each module formalizes and where the source equations are printed.
+
+\begin{table}[!tbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Modules of StormwaterLean and the source equations they formalize. Equation, table and
+page numbers are those of the cited documents, as recorded in the Lean source files.}
+\label{tab:sources}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+Module & Source & Equations and procedures formalized \\
+\midrule
+1 Curve-number runoff & TR-55 Ch.~2; NEH~630 Ch.~10 & Eqs.~2-1 to 2-4 ($S$, $I_a=\lambda S$, $Q$); NEH Eq.~10-9; composite CN of Worksheet~2 \\
+2 Time of concentration & TR-55 Ch.~3, App.~F; NEH~630 Ch.~15 (2008 draft) & Eqs.~3-1, 3-2 (p.~3-1), sheet flow Eq.~3-3 (p.~3-3), Manning Eq.~3-4 (p.~3-4), shallow-flow constants; lag Eqs.~15-2, 15-3a, 15-3b (pp.~15-2 to 15-3); Example~3-1 (p.~3-4) \\
+3 Unit hydrograph & NEH~630 Ch.~16, App.~16A & Eqs.~16A-1 to 16A-13 (pp.~16A-1 to 16A-3); Eqs.~16-1, 16-2; Table~16-1; convolution (p.~16-2); Example~16-1 (pp.~16-7 to 16-13) \\
+4 Stage--storage & NEH~630 Ch.~17; NEH~650 Ch.~11 & Table~17-1 (p.~17-5); average end area; prismoidal formula (pp.~650-11.82 to 11.83); 0.4 rule (p.~650-11.20) \\
+5 Weirs and orifices & NEH~650 Ch.~3; NEH~630 Ch.~17 & Bernoulli to Torricelli, orifice Eq.~3-33, weir Eq.~3-25, Villemonte Eq.~3-28 (p.~650-3.49), V-notch; Table~17-10 (pp.~17-19 to 17-20) \\
+6 Flood routing & NEH~630 Ch.~17 & Eqs.~17-1 to 17-3 (pp.~17-9 to 17-11); Muskingum Eqs.~17-6 to 17-11 (pp.~17-26 to 17-27); Muskingum--Cunge Eqs.~17-20 to 17-36 (pp.~17-27 to 17-33); Examples~17-1, 17-2, 17-4 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Why machine-checked invariants matter for automated reasoning.}
+Neural networks and large language models (LLMs) are now used to propose hydrologic parameters,
+fill in design tables and draft calculations. Their outputs carry no proof of correctness, and an
+error in a runoff depth or a routed outflow is not visible from the output alone. A checker that
+tests such outputs against physical properties is only as reliable as the properties it tests. A
+property proved in Lean holds for every input that satisfies the theorem's hypotheses, so a
+checker built from proved theorems tests consequences of the handbook equations themselves rather
+than properties inferred from a sample. Section~\ref{sec:neural} describes such a checker. No
+neural network was trained or evaluated for this paper.
+
+\paragraph{Contributions.}
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item Lean definitions of the equations of Table~\ref{tab:sources} over $\mathbb{R}$, with
+        units stated in the documentation of every definition.
+  \item 654 kernel-checked theorems of three kinds: derivations from physical assumptions,
+        sanity properties (bounds, monotonicity, limits) and algorithm properties (conservation,
+        linearity, uniqueness).
+  \item Reproductions inside Lean of worked examples from TR-55, NEH~630 and NEH~650, each with
+        its precision stated (Section~\ref{sec:examples}).
+  \item A sharp storm-depth bound $P\le 10/(1+\lambda)$ for the composite curve number, found
+        while formalizing it (Section~\ref{sec:833}).
+\end{enumerate}
+
+% ==================================================================
+\section{Formalization Architecture in Lean 4}
+\label{sec:arch}
+
+\subsection{Equations as real-number definitions}
+Every handbook equation is a Lean definition whose arguments and value are real numbers
+(\lstinline|ℝ|, Mathlib's Cauchy-complete ordered field). The documentation string of each
+definition cites the source document, equation and page, and states the units. For example, the
+curve-number module defines the potential maximum retention, the initial abstraction and the
+runoff depth exactly as TR-55 Eqs.~2-2 to 2-4 print them, with the initial-abstraction ratio
+$\lambda$ (\lstinline|lam|) left as a parameter:
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+-- Potential maximum retention, inches (TR-55 Eq. 2-4)
+noncomputable def S (CN : ℝ) : ℝ := 1000 / CN - 10
+-- Initial abstraction, inches (TR-55 Eq. 2-2 with general ratio lam)
+def Ia (lam S : ℝ) : ℝ := lam * S
+def Pe (P lam S : ℝ) : ℝ := P - Ia lam S
+-- Runoff depth, inches (TR-55 Eq. 2-3)
+noncomputable def Q (P lam S : ℝ) : ℝ :=
+  if P ≤ Ia lam S then 0 else (Pe P lam S) ^ 2 / (Pe P lam S + S)
+\end{lstlisting}
+\end{minipage}
+
+The keyword \lstinline|noncomputable| marks definitions that use real division or real powers.
+They are mathematical objects, not executable floating-point programs. Numerical constants such as
+$0.007$, $1.49$ or $16.1345$ are exact rational numbers inside $\mathbb{R}$.
+
+\subsection{Total functions and hypothesis guards}
+Lean functions are total, so Mathlib assigns conventional values outside the physical domain:
+$x/0=0$, $\sqrt{x}=0$ for $x<0$, and similar conventions for real powers. Under the first
+convention the term \lstinline|S 0| denotes $1000/0-10=-10$. Such values are never used as physical
+results, because each theorem about physical behaviour carries its domain as hypotheses. The
+non-negativity of retention, for instance, is stated only for valid curve numbers:
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+theorem S_nonneg {CN : ℝ} (h0 : 0 < CN) (h100 : CN ≤ 100) : 0 ≤ S CN
+\end{lstlisting}
+\end{minipage}
+
+Typical guards are $0<\CN\le 100$, $0\le\lambda<1$, $P>I_a$, $n>0$, $s>0$, $\Delta t>0$, $K>0$ and
+continuity or monotonicity of an area or storage function. A theorem with a guard says nothing
+about inputs that violate it.
+
+\subsection{Three kinds of theorems}
+\begin{description}[leftmargin=1.5em,itemsep=2pt]
+  \item[Derivations.] A handbook equation follows from a stated physical assumption. Examples are
+        the runoff equation from the proportionality hypothesis $F/S=Q/P_e$
+        (\lean{runoff_of_proportionality}), the weir equation from integrating orifice strips over
+        the nappe (\lean{weir_by_integration}) and the Muskingum routing equation from continuity
+        with Muskingum storage (\lean{musk_step_iff}).
+  \item[Sanity properties.] Bounds, monotonicity and limits, such as $0\le Q<P-I_a$
+        (\lean{Q_nonneg}, \lean{Q_lt_Pe}) or $F\to S$ as $P\to\infty$ (\lean{F_tendsto_S}).
+  \item[Algorithm properties.] Conservation, linearity and uniqueness, such as exact mass balance
+        of storage-indication routing (\lean{mass_balance}) and the existence of exactly one
+        outflow at each routing step (\lean{step_existsUnique}).
+\end{description}
+
+\subsection{Axiom verification, code availability and build metrics}
+The library builds with toolchain \texttt{leanprover/lean4:v4.37.0-rc2} and the matching Mathlib
+tag. The check script of the repository (i)~builds the library, (ii)~fails if any Lean file
+contains \texttt{sorry} or \texttt{admit}, and (iii)~exports every declaration and collects the
+axioms each one depends on. The export contains 810 declarations (654 theorems, 151 definitions
+and the five declarations of one inductive type), and the audit reports that every declaration
+depends only on \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}, or on no axiom.
+Finite checks against printed tables use \lstinline|decide +kernel|, which evaluates the
+proposition in the kernel and adds no axiom; the library does not use \lstinline|native_decide|.
+Table~\ref{tab:counts} gives the theorem count of each module.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Theorems and definitions per module in the export audited for this paper.}
+\label{tab:counts}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Module (Lean folder) & Theorems & Definitions & Declarations \\
+\midrule
+1 \texttt{NRCS} & 159 & 16 & 175 \\
+2 \texttt{TimeOfConcentration} & 113 & 39 & 157 \\
+3 \texttt{UnitHydrograph} & 112 & 24 & 136 \\
+4 \texttt{StageStorage} & 86 & 16 & 102 \\
+5 \texttt{Outlets} & 91 & 18 & 109 \\
+6 \texttt{Routing} & 93 & 38 & 131 \\
+\midrule
+Total & 654 & 151 & 810 \\
+\bottomrule
+\end{tabular}
+\par\smallskip
+\footnotesize The Module~2 declaration count includes the inductive type \texttt{Tc.Segment} with its three constructors and recursor.
+\end{table}
+
+\paragraph{Development.} The Lean definitions and proofs were drafted by Claude (Anthropic), an
+AI assistant, in sessions directed by the author, who chose the scope, the order of the modules
+and the statements to be proved. The Lean kernel checked every proof; no theorem is accepted on
+the basis of the drafting process.
+
+\paragraph{Code availability.} The Lean source, the check script and the axiom-audit exporter
+are available at \texttt{[REPOSITORY\_URL]} and archived at \texttt{[ZENODO\_DOI]}. The build and
+the audit are reproduced with the commands below. The first block fetches the prebuilt Mathlib
+files and runs the check script, which also regenerates the documentation figures (this needs
+Python~3 with \texttt{matplotlib} and \texttt{numpy}, and Graphviz). The second block runs only the
+build and the axiom audit.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language={},keywordstyle={}]
+git clone [REPOSITORY_URL] StormwaterLean && cd StormwaterLean
+lake exe cache get        # prebuilt Mathlib for leanprover/lean4:v4.37.0-rc2
+./scripts/check.sh        # build, sorry scan, export, axiom audit, figures
+
+lake build
+lake env lean --run scripts/Export.lean build/decls.json   # axiom audit
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Build and proof metrics.} The library has 7,687 lines of Lean~4 in 32 files, plus a
+33-line root file that imports them. With the prebuilt Mathlib files in place, a clean build of the
+library took 167~s on a 4-core cloud container; the one-time Mathlib download is not included in
+that time. [GUIDANCE\_NOTE] The longest proofs are those that use Mathlib's calculus, integration
+and convexity results: differentiability of runoff in the curve number across the runoff threshold
+(\lean{runoff_hasDerivAt_CN}), strict concavity and sharpness of the composite-CN bound
+(\lean{runoff_strictConcaveOn_CN}, \lean{composite_CN_gt_exists}), the $1/n^2$ layer error of
+the average-end-area method (\lean{avgEndArea_layers_error}) and the V-notch strip integral
+(\lean{vnotch_by_integration}). Derivations that reduce to field arithmetic, such as
+\lean{runoff_of_proportionality} and \lean{prf_484}, are proved in a few lines by rewriting
+followed by \lstinline|linear_combination| or \lstinline|norm_num|.
+
+% ==================================================================
+\section{Core Modules and Representative Lean 4 Encodings}
+\label{sec:modules}
+
+For each module we give the governing equations, one or two Lean signatures (proof bodies are
+omitted; they are in the cited files), and the invariants proved. Lean names are given in
+\texttt{typewriter}; namespaces are \texttt{NRCS}, \texttt{Tc}, \texttt{UH}, \texttt{Storage},
+\texttt{Outlets} and \texttt{Routing}.
+
+% ------------------------------------------------------------------
+\subsection{Module 1: Curve-number runoff}
+\label{sec:m1}
+
+\paragraph{Equations.} With rainfall $P$, retention $S$ and runoff $Q$ in inches,
+\begin{equation}
+S=\frac{1000}{\CN}-10,\qquad I_a=\lambda S,\qquad
+Q=\begin{cases}\dfrac{(P-I_a)^2}{P-I_a+S}, & P>I_a,\\[4pt] 0,&P\le I_a,\end{cases}\qquad
+F=(P-I_a)-Q .
+\label{eq:cn}
+\end{equation}
+TR-55 uses $\lambda=0.20$; the formalization keeps $\lambda$ general so that $\lambda=0.05$ can be
+compared.
+
+\paragraph{Representative encoding.} The derivation of Eq.~\eqref{eq:cn} from the NRCS
+proportionality hypothesis (NEH~630 Ch.~10):
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+theorem runoff_of_proportionality {Pe S Q : ℝ} (hS : 0 < S) (hPe : 0 < Pe)
+    (hyp : (Pe - Q) / S = Q / Pe) : Q = Pe ^ 2 / (Pe + S)
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Invariants proved.}
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item \emph{Derivation and uniqueness:} $F/S=Q/P_e$ forces $Q=P_e^2/(P_e+S)$
+        (\lean{runoff_of_proportionality}); the converse holds
+        (\lean{proportionality_of_runoff}), and the defined $Q$ satisfies the hypothesis
+        (\lean{Q_satisfies_hypothesis}).
+  \item \emph{Water balance and bounds:} $P=I_a+F+Q$ for every $P$ (\lean{water_balance});
+        $0\le Q$ (\lean{Q_nonneg}); for $S>0$ and $P>I_a$, $Q<P-I_a$ (\lean{Q_lt_Pe}) and $F<S$
+        (\lean{F_lt_S}); $Q\le P$ for $\lambda,S,P\ge0$ (\lean{Q_le_P}).
+  \item \emph{Monotonicity:} $Q$ is strictly increasing in $P$ on $[I_a,\infty)$
+        (\lean{Q_strictMonoOn_P}) with $0<dQ/dP<1$ above $I_a$ (\lean{dQdP_pos_lt_one});
+        runoff is non-decreasing in $\CN$ on $(0,100]$ (\lean{runoff_mono_CN}); $Q$ is
+        non-increasing in $\lambda$ (\lean{Q_anti_lam}), so $Q_{0.20}\le Q_{0.05}$
+        (\lean{Q_020_le_Q_005}).
+  \item \emph{Limits:} $Q-(P-I_a-S)\to0$ and $F\to S$ as $P\to\infty$ (\lean{Q_asymptote},
+        \lean{F_tendsto_S}).
+  \item \emph{Storm increments:} for a cumulative rainfall sequence $P_0,\dots,P_n$ with
+        $P_0\le I_a$, the incremental runoffs sum to $Q(P_n)$ (\lean{sum_incQ_eq_Q}).
+  \item \emph{$\lambda=0.20$ versus $0.05$:} for a storm with runoff under $\lambda=0.20$ there is
+        exactly one retention $S_{0.05}\ge0$ giving the same runoff under $\lambda=0.05$
+        (\lean{S_conversion_exists_unique_005}), and it satisfies
+        $\tfrac87 S_{0.20}<S_{0.05}<4S_{0.20}$ (\lean{S_conversion_bounds_005}).
+\end{itemize}
+
+% ------------------------------------------------------------------
+\subsection{Module 2: Time of concentration}
+\label{sec:m2}
+
+\paragraph{Equations.} Travel time $T_t=L/(3600V)$ in hours and $T_c=\sum T_t$ (TR-55 Eqs.~3-1,
+3-2). Sheet flow (TR-55 Eq.~3-3, p.~3-3), Manning velocity (Eq.~3-4) and the NEH~630 lag
+equations (Eqs.~15-2, 15-3a, 15-3b) are
+\begin{equation}
+T_t=\frac{0.007\,(nL)^{0.8}}{P_2^{0.5}s^{0.4}},\qquad
+V=\frac{1.49\,R^{2/3}s^{1/2}}{n},\qquad
+\mathcal{L}=\frac{\ell^{0.8}(S+1)^{0.7}}{1900\,Y^{0.5}},\quad T_c=\frac{\mathcal{L}}{0.6},
+\label{eq:tc}
+\end{equation}
+with the lag retention $S=S(\CN)$ taken from Module~1. The kinematic-wave travel time over a plane
+of length $L$ with rainfall excess intensity $i$ is
+$t_e=\int_0^L dx/c(x)$, where $c=\tfrac53\alpha y^{2/3}$ is the wave celerity of Manning flow
+$q=\alpha y^{5/3}$ with $\alpha=1.49\sqrt{s}/n$.
+
+\paragraph{Representative encoding.} The closed form of the kinematic travel time, obtained by
+integrating $1/c$ along the plane, and the link from Module~1 into the lag method:
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+noncomputable def kwTravelTime (α i L : ℝ) : ℝ :=
+  ∫ x in (0 : ℝ)..L, 1 / kwCelerity α (kwDepth α i x)
+
+theorem kwTe_eq {n L s i : ℝ} (hn : 0 < n) (hL : 0 ≤ L) (hs : 0 < s)
+    (hi : 0 < i) :
+    kwTe n L s i = (n * L / (1.49 * √s)) ^ ((3 : ℝ) / 5) / i ^ ((2 : ℝ) / 5)
+
+theorem lagTcCN_strictAnti {ℓ CN₁ CN₂ Y : ℝ} (hℓ : 0 < ℓ) (h0 : 0 < CN₁)
+    (h : CN₁ < CN₂) (h100 : CN₂ ≤ 100) (hY : 0 < Y) :
+    lagTcCN ℓ CN₂ Y < lagTcCN ℓ CN₁ Y
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Invariants proved.}
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item \emph{Path algebra:} $T_t$ is additive in length (\lean{Tt_add_L}) and $T_c$ does not
+        depend on the order of the segments (\lean{TcSum_perm}).
+  \item \emph{Sheet flow:} positive and strictly increasing in $n$ and $L$, strictly decreasing in
+        $P_2$ and $s$ (\lean{sheetTt_pos}, \lean{sheetTt_strictMono_n},
+        \lean{sheetTt_strictMono_L}, \lean{sheetTt_strictAnti_P2}, \lean{sheetTt_strictAnti_s});
+        $n$ and $s$ enter only through $n/\sqrt{s}$ (\lean{sheetTt_eq_manning_ratio}); splitting
+        a sheet-flow length strictly increases the computed time (\lean{sheetTt_subadditive}).
+  \item \emph{Kinematic derivation:} $t_e=(L/\alpha)^{3/5}/i^{2/5}$ (\lean{kwTravelTime_eq}),
+        which gives the exponents $0.6$ and $0.4$ of the kinematic solution (\lean{kwTe_eq}).
+  \item \emph{Shallow concentrated flow:} the TR-55 constants are Manning's equation with
+        $k=1.486$: $|1.486\cdot0.4^{2/3}/0.05-16.1345|<10^{-4}$
+        (\lean{unpaved_coeff_eq_manning_1486}) and the corresponding paved statement with
+        $R=0.2$~ft, $n=0.025$ and $20.3282$ (\lean{paved_coeff_eq_manning_1486}).
+  \item \emph{Lag method:} a higher curve number gives a strictly shorter $T_c$
+        (\lean{lagTcCN_strictAnti}); at $\CN=100$, $T_c=\ell^{0.8}/(1140\,Y^{0.5})$
+        (\lean{lagTcCN_100}).
+\end{itemize}
+
+% ------------------------------------------------------------------
+\subsection{Module 3: Unit hydrograph}
+\label{sec:m3}
+
+\paragraph{Equations.} One inch of runoff over one square mile, delivered in one hour, is
+$5280^2\cdot\tfrac1{12}/3600=1936/3\approx645.33$~ft$^3$/s. A triangular unit hydrograph with time
+to peak $T_p$ and recession time $T_r$ carrying $Q$ inches from $A$ square miles has peak
+(NEH~630 Eqs.~16A-1 to 16A-6)
+\begin{equation}
+q_p=\frac{\mathrm{PRF}\cdot A\,Q}{T_p},\qquad \mathrm{PRF}=645.33\cdot\frac{2}{1+T_r/T_p},
+\label{eq:prf}
+\end{equation}
+and $T_p=\Delta D/2+0.6\,T_c$. The flood hydrograph is the discrete convolution of the rainfall
+excess $p_k$ with the unit hydrograph ordinates $u_j$: $q_n=\sum_{k\le n}p_k\,u_{n-k}$.
+
+\paragraph{Representative encoding.} The exact origin of the factor 484, and conservation of
+volume when the excess comes from Module~1:
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+theorem prf_484 {Tp Tr : ℝ} (hTp : 0 < Tp) (hTr : 0 ≤ Tr)
+    (hf : risingFraction Tp Tr = 3 / 8) : prf Tp Tr = 484
+
+theorem volume_flood_eq_runoff {P : ℕ → ℝ} {lam S ΔD A : ℝ} {u : ℕ → ℝ}
+    {M R N : ℕ} (h0 : P 0 ≤ NRCS.Ia lam S) (hR : ∀ j, R ≤ j → u j = 0)
+    (hN : M + R ≤ N + 1) (hu : HoldsOneInch ΔD A u R) :
+    volume ΔD (conv (excess P lam S M) u) N
+      = convFactor * A * NRCS.Q (P M) lam S
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Invariants proved.}
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item \emph{Constants:} $645.33$ is exactly $1936/3$ (\lean{convFactor_eq}); the PRF is 484
+        exactly when $3/8$ of the volume is under the rising limb (\lean{prf_484}), which holds
+        exactly when $T_r=\tfrac53T_p$ (\lean{fraction_38_iff}); with the printed $T_r=1.67\,T_p$
+        the PRF lies between 483.39 and 483.40 (\lean{prf_167}); the coordinates of Table~16-1
+        give a PRF between 483.05 and 483.06 (\lean{prf_table}).
+  \item \emph{Timing:} the inflection condition $T_c+\Delta D=1.7\,T_p$ holds if and only if
+        $\Delta D=\tfrac{2}{15}T_c$ (\lean{dD_eq_of_17}); with that $\Delta D$,
+        $q_p=726\,AQ/T_c$ (\lean{peak484_std}).
+  \item \emph{Linearity and invariance:} convolution is additive and homogeneous in the excess
+        (\lean{conv_add_left}, \lean{conv_smul_left}) and in the unit hydrograph
+        (\lean{conv_add_right}, \lean{conv_smul_right}); delaying the excess by $m$ steps delays
+        the hydrograph by $m$ steps (\lean{conv_delay}, NEH~630 p.~16-2).
+  \item \emph{Conservation:} if the unit hydrograph holds one inch, the flood hydrograph volume is
+        $645.33\,A$ times the total excess (\lean{volume_conv}); with the excess taken as the
+        Module~1 runoff increments, it is $645.33\,A\,Q(P_M)$ (\lean{volume_flood_eq_runoff}).
+\end{itemize}
+
+% ------------------------------------------------------------------
+\subsection{Module 4: Stage--storage}
+\label{sec:m4}
+
+\paragraph{Equations.} With water-surface area $A(z)$ at stage $z$, storage is
+$V(h_1,h_2)=\int_{h_1}^{h_2}A(z)\,dz$. For a layer of depth $d$ between contour areas $A_1$ and
+$A_2$ (mid-depth area $A_m$), the handbook estimates are
+\begin{equation}
+V_{\mathrm{AEA}}=\frac{A_1+A_2}{2}\,d,\qquad
+V_{\mathrm{prism}}=\frac{d}{6}\,(A_1+4A_m+A_2),\qquad
+V_{\mathrm{frust}}=\frac{d}{3}\,\bigl(A_1+A_2+\sqrt{A_1A_2}\bigr).
+\label{eq:storage}
+\end{equation}
+
+\paragraph{Representative encoding.} The exact difference between the average-end-area and frustum
+volumes, and the existence of a unique stage for each storage:
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+theorem avgEndArea_sub_frustum {A₁ A₂ : ℝ} (h₁ : 0 ≤ A₁) (h₂ : 0 ≤ A₂) (d : ℝ) :
+    avgEndArea A₁ A₂ d - frustum A₁ A₂ d
+      = d * (Real.sqrt A₁ - Real.sqrt A₂) ^ 2 / 6
+
+theorem stage_of_storage_existsUnique {A : ℝ → ℝ} (hA : Continuous A)
+    {h₀ H V : ℝ} (hH : h₀ ≤ H) (hpos : ∀ z ∈ Ioo h₀ H, 0 < A z)
+    (hV : V ∈ Icc 0 (storage A h₀ H)) :
+    ∃! h, h ∈ Icc h₀ H ∧ storage A h₀ h = V
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Invariants proved.}
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item \emph{Storage function:} $dV/dh=A(h)$ for continuous $A$ (\lean{storage_hasDerivAt});
+        storage is strictly increasing in stage where $A>0$ (\lean{storage_strictMono}); each
+        storage value in range has exactly one stage (\lean{stage_of_storage_existsUnique}).
+  \item \emph{Average end area:} exact for linear area (\lean{avgEndArea_exact_of_linear}),
+        never below the true storage for convex area (\lean{storage_le_avgEndArea_of_convex}),
+        never above it for concave area (\lean{avgEndArea_le_storage_of_concave}).
+  \item \emph{Prismoidal formula:} exact for any area that is a cubic polynomial in stage
+        (\lean{prismoidal_exact_cubic}).
+  \item \emph{Frustum:} exact when $\sqrt{A}$ is linear in stage (\lean{frustum_exact});
+        $V_{\mathrm{AEA}}-V_{\mathrm{frust}}=d(\sqrt{A_1}-\sqrt{A_2})^2/6\ge0$
+        (\lean{avgEndArea_sub_frustum}); $V_{\mathrm{AEA}}\le\tfrac32V_{\mathrm{frust}}$
+        (\lean{avgEndArea_le_three_halves_frustum}), with equality for a cone
+        (\lean{avgEndArea_cone}).
+  \item \emph{Layer refinement:} for a uniformly sloped layer cut into $n$ equal layers, the
+        average-end-area total exceeds the true storage by exactly $d(s_2-s_1)^2/(6n^2)$
+        (\lean{avgEndArea_layers_error}).
+  \item \emph{The 0.4 rule} (NEH~650 p.~650-11.20): for a pond with $A(z)=A_{\mathrm{top}}(z/D)^k$,
+        $V=A_{\mathrm{top}}D/(k+1)$ (\lean{storage_powerLaw}), so the factor equals $0.4$ if and only
+        if $k=3/2$ (\lean{factor_eq_04_iff}).
+\end{itemize}
+
+% ------------------------------------------------------------------
+\subsection{Module 5: Weirs, orifices and stage--discharge}
+\label{sec:m5}
+
+\paragraph{Equations.} From NEH~650 Ch.~3, with head $h$ or $H$, gravity $g$, orifice area $a$ and
+crest length $L$:
+\begin{equation}
+v=\sqrt{2gh},\qquad Q_o=C_d\,a\sqrt{2gh},\qquad Q_w=C_wLH^{3/2},\qquad
+Q_{\mathrm{sub}}=Q_w\bigl(1-r^{3/2}\bigr)^{0.385},
+\label{eq:outlets}
+\end{equation}
+where $r=H_2/H_1$ is the submergence ratio (Villemonte, Eq.~3-28). A riser passes the smaller of
+its weir and orifice capacities.
+
+\paragraph{Representative encoding.} The weir equation as the integral of Torricelli strips, and
+the single change of control on a riser:
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+theorem weir_by_integration {Cd L g : ℝ} (hg : 0 ≤ g) (H : ℝ) :
+    ∫ z in (0 : ℝ)..H, Cd * L * √(2 * g * z) = weirQ (weirCoeff Cd g) L H
+
+theorem weir_eq_orifice_iff {Cw L Cd a g h : ℝ} (hC : 0 < Cw) (hL : 0 < L)
+    (hg : 0 ≤ g) (hh : 0 < h) :
+    weirQ Cw L h = orificeQ Cd a g h ↔ h = transitionHead Cw L Cd a g
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Invariants proved.}
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item \emph{Derivations:} Bernoulli's equation with a non-negative jet velocity gives
+        Torricelli's $v=\sqrt{2gh}$ (\lean{bernoulli_velocity}, \lean{torricelli}); summing
+        orifice strips over the nappe gives $Q_w=C_wLH^{3/2}$ with $C_w=\tfrac23C_d\sqrt{2g}$
+        (\lean{weir_by_integration}); at $g=32.2$, $C_w=3.33$ if and only if
+        $C_d=4.995/\sqrt{64.4}$ (\lean{weirCoeff_eq_333_iff}).
+  \item \emph{Ratings:} orifice and weir discharge are strictly increasing in head
+        (\lean{orificeQ_strictMonoOn}, \lean{weirQ_strictMonoOn}); each orifice discharge has
+        exactly one head (\lean{orifice_head_unique}).
+  \item \emph{Submergence:} the Villemonte factor is 1 at $r=0$ and 0 at $r=1$
+        (\lean{villemonte_zero}, \lean{villemonte_one}), lies in $[0,1]$ on $[0,1]$
+        (\lean{villemonte_nonneg}, \lean{villemonte_le_one}) and is strictly decreasing there
+        (\lean{villemonte_strictAntiOn}).
+  \item \emph{Riser control:} below the transition head $h^*=C_da\sqrt{2g}/(C_wL)$ the weir
+        governs and above it the orifice governs (\lean{control_riser}); the two capacities are
+        equal only at $h^*$ (\lean{weir_eq_orifice_iff}); the resulting rating is strictly
+        increasing and continuous (\lean{control_riser_strictMonoOn},
+        \lean{control_riser_continuousOn}).
+\end{itemize}
+
+% ------------------------------------------------------------------
+\subsection{Module 6: Flood routing}
+\label{sec:m6}
+
+\paragraph{Equations.} Continuity over a routing interval $\Delta t$ (NEH~630 Eq.~17-2) and its
+storage-indication form (Eq.~17-3) are
+\begin{equation}
+\frac{\Delta t}{2}(I_1+I_2)-\frac{\Delta t}{2}(O_1+O_2)=S_2-S_1,\qquad
+\psi(O_2)=\frac{I_1+I_2}{2}+\varphi(O_1),
+\label{eq:routing}
+\end{equation}
+with $\psi(O)=S(O)/\Delta t+O/2$ and $\varphi(O)=S(O)/\Delta t-O/2$. Muskingum storage is
+$S=K(XI+(1-X)O)$ (Eq.~17-6), giving $O_2=C_1I_1+C_2I_2+C_3O_1$ (Eqs.~17-7 to 17-11). The
+Muskingum--Cunge weighting factor is $X=\tfrac12\bigl(1-Q/(TSc\Delta x)\bigr)$ (Eq.~17-20).
+
+\paragraph{Representative encoding.} Exactly one outflow per storage-indication step, and the
+Muskingum equation derived from continuity:
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+theorem step_existsUnique {S : ℝ → ℝ} {Δt Omax r : ℝ} (hΔt : 0 < Δt)
+    (hmax : 0 ≤ Omax) (hS : MonotoneOn S (Ici 0))
+    (hc : ContinuousOn S (Icc 0 Omax))
+    (hr : r ∈ Icc (indication S Δt 0) (indication S Δt Omax)) :
+    ∃! O, O ∈ Icc 0 Omax ∧ indication S Δt O = r
+
+theorem musk_step_iff {Δt K X I₁ I₂ O₁ O₂ : ℝ} (hK : 0 < K)
+    (h0 : mC0 Δt K X ≠ 0) :
+    Continuity Δt I₁ I₂ O₁ O₂ (muskStorage K X I₁ O₁) (muskStorage K X I₂ O₂)
+      ↔ O₂ = mC1 Δt K X * I₁ + mC2 Δt K X * I₂ + mC3 Δt K X * O₁
+\end{lstlisting}
+\end{minipage}
+
+\paragraph{Invariants proved.}
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item \emph{Conservation:} if every interval satisfies Eq.~17-2, inflow volume minus outflow
+        volume over $N$ intervals equals $S_N-S_0$ (\lean{mass_balance}), and the volumes are equal
+        when storage returns to its start (\lean{volume_in_eq_out}).
+  \item \emph{Storage indication:} Eq.~17-3 is Eq.~17-2 rearranged
+        (\lean{continuity_iff_indication}); $\psi$ is strictly increasing when storage is
+        non-decreasing in outflow (\lean{indication_strictMonoOn}); each step has exactly one
+        outflow (\lean{step_existsUnique}).
+  \item \emph{Negative outflows} (NEH~630 pp.~17-10 to 17-11): with zero inflow, a non-negative
+        solution exists if and only if $O_1/2\le S(O_1)/\Delta t$, that is $\Delta t\le 2S/O_1$
+        (\lean{recession_nonneg_iff}, \lean{half_le_iff_dt_le}).
+  \item \emph{Attenuation:} if inflow never exceeds $M$, the initial outflow is at most $M$, and
+        both $S$ and $\varphi$ are non-decreasing in outflow, the routed outflow never exceeds $M$
+        (\lean{outflow_le_inflow_peak}); for a differentiable level-pool reservoir, at a local
+        maximum of outflow the inflow equals the outflow (\lean{peak_on_inflow}).
+  \item \emph{Muskingum:} $C_1+C_2+C_3=1$ (\lean{mC_sum}, NEH~630 p.~17-27); the routing equation
+        is equivalent to continuity with Muskingum storage (\lean{musk_step_iff}); routing is linear
+        in inflow and initial outflow (\lean{muskRoute_linear}); with non-negative coefficients the
+        outflow never exceeds the inflow peak (\lean{muskRoute_le}); volume is conserved
+        (\lean{muskRoute_mass_balance}); $X=0$ is storage-indication routing with $S=KO$
+        (\lean{musk_X0_eq_indication}).
+  \item \emph{Muskingum--Cunge:} $D_g=1-2X$ (\lean{gridReynolds_eq}); $X<\tfrac12$ for positive
+        flow (\lean{mcX_lt_half}); all three coefficients are non-negative if and only if
+        $|1-D_g|\le C_g\le1+D_g$ (\lean{mc_nonneg_iff}); the accuracy limit
+        $D_g\le e^{2.3C_g}$ (Eq.~17-36) is defined as \lean{criticalDg} and is strictly increasing
+        in $C_g$ (\lean{criticalDg_strictMono}).
+\end{itemize}
+
+% ==================================================================
+\section{Exact Reproduction of Published NRCS Worked Examples}
+\label{sec:examples}
+
+Each module checks the worked examples of its source document inside Lean. Printed tables are
+entered as exact rational numbers; checks on irrational quantities (real powers, square roots,
+exponentials) are stated as two-sided bounds. Table~\ref{tab:examples} lists the main checks and
+their precision.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Worked examples reproduced in Lean. ``Exact'' means equality of real or rational
+numbers; a bound means the Lean theorem proves the stated two-sided inequality.}
+\label{tab:examples}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{3.9cm} X@{}}
+\toprule
+Source & Lean theorem & Result proved (printed value) \\
+\midrule
+TR-55 Example 3-1, sheet flow & \lean{example31_sheet} & $0.2958<T_t<0.2959$~h (0.30 h) \\
+TR-55 Example 3-1, shallow flow & \lean{example31_shallow} & $V=1.61345$~ft/s exactly; $0.2410<T_t<0.2411$~h (0.24 h) \\
+TR-55 Example 3-1, channel & \lean{example31_channel} & $0.9905<T_t<0.9908$~h (0.99 h) \\
+TR-55 Example 3-1, watershed & \lean{example31_Tc} & $1.527<T_c<1.529$~h (1.53 h) \\
+\addlinespace
+NEH 630 Example 16-1 & \lean{example161_Tp} & $T_p=1.53$~h exactly \\
+ & \lean{example161_qp} & $1455.1<q_p<1455.2$~ft$^3$/s (1,455) \\
+ & \lean{example161_ordinates} & all 46 flood ordinates within 1~ft$^3$/s of the exact convolution \\
+ & \lean{example161_ordinates_round} & 43 of 46 within 0.5~ft$^3$/s \\
+ & \lean{example161_peak} & peak $2356.15$~ft$^3$/s at 6.3~h, no other step higher (2,356 at 6.3 h) \\
+\addlinespace
+NEH 630 Table 17-1 & \lean{t171_total} & accumulated storage $3994.01$~acre-ft exactly \\
+NEH 650 Ch.~11 excavated pond & \lean{efh_volume} & prismoidal volume and integral both equal $107{,}904$~ft$^3$ \\
+NEH 650 Ch.~11 0.4 rule & \lean{efh_rule04} & $0.4\cdot12.5\cdot3.2=16$~acre-ft, equal to the $k=3/2$ power-law capacity \\
+\addlinespace
+NEH 650 Ch.~3 gabion weir & \lean{gabion_free} & $87.68<Q<87.69$~ft$^3$/s (88) \\
+ & \lean{gabion_submerged_printed} & $76.56<Q_{\mathrm{sub}}<76.65$ from the rounded 88 (77) \\
+NEH 630 Table 17-10 & \lean{t1710_stage1}, \lean{t1710_stage2} & printed totals equal the smaller-capacity rule in every row checked \\
+\addlinespace
+NEH 630 Example 17-1 & \lean{ex171_outflow} & interpolated outflow rounds to the printed value in 16 of 18 rows \\
+ & \lean{ex171_peak} & inflow peak 5,000, outflow peak 3,827~ft$^3$/s at 3.0~h \\
+NEH 630 Example 17-2 & \lean{ex172_outflow} & printed outflow reproduced, rounded, in 33 of 35 rows \\
+ & \lean{ex172_peak} & inflow peak 2,002, outflow peak 364~ft$^3$/s \\
+NEH 630 Example 17-4 & \lean{ex174_X} & $-0.2545<X<-0.2535$ ($-0.254$) \\
+ & \lean{ex174_table} & all 36 computed outflows within 0.0065~ft$^3$/s of the printed values \\
+ & \lean{ex174_peak} & inflow peak 684.18, outflow peak 645.72~ft$^3$/s \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Exact checking also located printed values that differ from the exact computation. In NEH~630
+Example~16-1, the ordinates at 8.7, 9.0 and 10.8~h are exactly 320.59, 232.60 and 34.54~ft$^3$/s,
+printed as 320, 232 and 34 (\lean{example161_ordinates_three}). In the NEH~650 excavated-pond
+example, the sum $A+4B+C$ is $53{,}952$, not the printed $59{,}952$; the example divides the correct
+$53{,}952$ by 6 on the next line (\lean{efh_sum}). In the gabion example, the submerged discharge
+computed from the unrounded free flow $62\sqrt2$ lies between 76.28 and 76.38~ft$^3$/s and prints
+as 76; the printed 77 comes from rounding the free flow to 88 first
+(\lean{gabion_submerged_exact}). In Example~17-1, column~4 of Table~17-5 follows Eq.~17-3
+exactly in 14 of 18 rows and differs by 1~ft$^3$/s in the other four (\lean{ex171_col4},
+\lean{ex171_col4_off_by_one}).
+
+% ==================================================================
+\section{Formal Invariants for Neural and Automated Hydrological Reasoning}
+\label{sec:neural}
+
+A neural network or LLM that proposes a curve number, a runoff depth, a time of concentration, an
+outlet rating or a routed hydrograph is a generator of candidate values. The theorems of
+Section~\ref{sec:modules} give a set of tests that any correct value must pass. This section
+describes how the tests are organised so that the decision to accept or reject a candidate does
+not depend on trusting the generator. Figure~\ref{fig:oracle} shows the structure.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\small, minimum height=1.0cm, inner sep=4pt},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}]
+\node[box, text width=2.3cm] (gen) {Neural network\\ or LLM\\ (untrusted)};
+\node[box, text width=2.5cm, right=0.7cm of gen] (cand) {Candidate values\\ $\CN$, $P$, $Q$, $T_c$,\\ $O_n$, \ldots};
+\node[box, text width=3.6cm, right=0.7cm of cand, yshift=1.25cm] (dom) {1. Domain guards\\ (theorem hypotheses)};
+\node[box, text width=3.6cm, right=0.7cm of cand] (rec) {2. Exact recomputation\\ in $\mathbb{Q}$ where possible};
+\node[box, text width=3.6cm, right=0.7cm of cand, yshift=-1.25cm] (inv) {3. Invariant tests\\ (proved theorems)};
+\node[draw, dashed, rounded corners=3pt, fit=(dom)(rec)(inv), inner sep=5pt, label={[font=\small]above:Checker built from Lean statements}] (chk) {};
+\node[box, text width=2.3cm, right=0.7cm of chk] (out) {Accept,\\ or reject with\\ theorem name};
+\draw[arr] (gen) -- (cand);
+\draw[arr] (cand) -- (chk.west);
+\draw[arr] (chk) -- (out);
+\end{tikzpicture}
+\caption{A checker for generated hydrologic values. The generator is not trusted. Each rejection
+cites the hypothesis or theorem that the candidate violates.}
+\label{fig:oracle}
+\end{figure}
+
+\paragraph{Layer 1: domain guards.} The hypotheses of the theorems define admissible inputs:
+$0<\CN\le100$, $0\le\lambda<1$, $n>0$, $s>0$, $\Delta t>0$, $K>0$, a submergence ratio in $[0,1]$,
+a storage function non-decreasing in outflow. A candidate outside these sets is rejected, and no
+theorem is applied to it, because no theorem says anything about it.
+
+\paragraph{Layer 2: exact recomputation.} Several definitions are rational functions of their
+inputs: $Q$ of Eq.~\eqref{eq:cn} for rational $P$, $\lambda$ and $\CN$, the average-end-area and
+prismoidal volumes, the convolution, the Muskingum recursion and the storage-indication
+arithmetic. For these, a candidate given as a decimal number can be converted to a rational and
+compared with the definition by exact computation, as the example files of
+Section~\ref{sec:examples} do: \lstinline|norm_num| evaluates real-valued definitions at rational
+inputs (for example \lean{runoff_12_60}), and \lstinline|decide +kernel| checks tables entered as
+rational numbers. Floating-point
+outputs of a generator are thereby checked against exact values, not against another
+floating-point computation.
+
+\paragraph{Layer 3: invariant tests.} Table~\ref{tab:invariants} lists invariants that a correct
+value must satisfy, each with the theorem that proves it. If a candidate violates one, the
+contrapositive of the theorem shows that the candidate is not the value of the handbook equation
+for the given inputs. A rejection is therefore justified by a kernel-checked proof.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Invariants usable as tests for generated values. All hold under the hypotheses of the
+cited theorem.}
+\label{tab:invariants}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{5.2cm}@{}}
+\toprule
+Test on a candidate & Theorem \\
+\midrule
+Runoff satisfies $0\le Q\le P$ and $P=I_a+F+Q$ & \lean{Q_nonneg}, \lean{Q_le_P}, \lean{water_balance} \\
+Runoff does not decrease when $\CN$ increases & \lean{runoff_mono_CN} \\
+Runoff under $\lambda=0.20$ does not exceed runoff under $\lambda=0.05$ & \lean{Q_020_le_Q_005} \\
+For $P(1+\lambda)\le10$, composite-CN runoff does not exceed area-weighted runoff & \lean{composite_CN_le} \\
+Lag-method $T_c$ decreases when $\CN$ increases & \lean{lagTcCN_strictAnti} \\
+Flood hydrograph volume equals $645.33\,A\,Q$ & \lean{volume_flood_eq_runoff} \\
+Average end area is not below the frustum volume & \lean{frustum_le_avgEndArea} \\
+Riser rating is strictly increasing in head & \lean{control_riser_strictMonoOn} \\
+Routed table conserves volume: inflow minus outflow volume equals $S_N-S_0$ & \lean{mass_balance} \\
+Routed outflow does not exceed the inflow peak & \lean{outflow_le_inflow_peak}, \lean{muskRoute_le} \\
+Muskingum coefficients sum to 1 & \lean{mC_sum} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Necessary and sufficient tests.} Most invariants are necessary conditions: a value can
+satisfy all of them and still be wrong. Uniqueness theorems turn some tests into sufficient ones.
+Because each storage-indication step has exactly one outflow (\lean{step_existsUnique}), a
+candidate $O_2\ge0$ with $\psi(O_2)=(I_1+I_2)/2+\varphi(O_1)$ is the routed outflow. In the same
+way, \lean{orifice_head_unique} identifies the head of an orifice discharge,
+\lean{stage_of_storage_existsUnique} identifies the stage of a storage, and
+\lean{S_conversion_exists_unique_005} identifies the $\lambda=0.05$ retention equivalent to a
+$\lambda=0.20$ retention for a given storm. For these quantities the checker can confirm a
+candidate, not only reject it.
+
+\paragraph{Soundness boundary.} The guarantees concern the mathematical equations over
+$\mathbb{R}$. They do not certify that a handbook equation is physically accurate for a site, that
+input data are correct, or that a floating-point program computes the equation without rounding
+error. Section~\ref{sec:limits} states these limits.
+
+\paragraph{Illustrative rejections.} Table~\ref{tab:rejections} applies the checker to five
+candidate outputs of the kind a language model or neural surrogate could return. The candidates
+were constructed for this illustration; they are not outputs recorded from a model run. In each
+row the candidate's own numbers violate a proved statement, so the rejection does not require the
+correct value to be known.
+
+\begin{table}[!htbp]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Illustrative candidate rejections. Candidate outputs are constructed examples, not
+recorded model outputs. Layers refer to Figure~\ref{fig:oracle}.}
+\label{tab:rejections}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{2.9cm}@{}}
+\toprule
+Task and inputs & Candidate output (erroneous) & Layer & Theorem \\
+\midrule
+Runoff of a watershed, half $\CN=60$ and half $\CN=98$; $P=6$~in, $\lambda=0.20$ &
+Composite-CN runoff 3.95~in, area-weighted runoff 3.84~in &
+3: $P(1+\lambda)=7.2\le10$, so composite $\le$ area-weighted is required &
+\lean{composite_CN_le} \\
+\addlinespace
+Runoff for $\CN=80$, $P=3$~in under $\lambda=0.20$ and $\lambda=0.05$ &
+$Q_{0.20}=1.05$~in, $Q_{0.05}=0.98$~in &
+3: $Q_{0.20}\le Q_{0.05}$ is required &
+\lean{Q_020_le_Q_005} \\
+\addlinespace
+Muskingum coefficients for $K=2$~h, $X=0.2$, $\Delta t=1$~h &
+$C_1=0.43$, $C_2=0.05$, $C_3=0.60$ (sum 1.08) &
+2: exact recomputation from Eqs.~17-8 to 17-11; 3: sum must be 1 &
+\lean{mC_sum} \\
+\addlinespace
+Storage-indication routing of a hydrograph with peak inflow 500~ft$^3$/s, initial outflow 0, storage and $\varphi$ non-decreasing in outflow &
+Routed outflow of 540~ft$^3$/s at one step &
+1: hypotheses hold; 3: outflow $\le$ inflow peak is required &
+\lean{outflow_le_inflow_peak} \\
+\addlinespace
+A routed table of $N$ intervals with storages $S_0,\dots,S_N$ &
+Trapezoidal inflow volume minus outflow volume differs from $S_N-S_0$ &
+2: recompute both sides in $\mathbb{Q}$; 3: equality is required &
+\lean{mass_balance} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ==================================================================
+\section{Case Study: Uncovering the 8.33 Anomaly Through Formalization}
+\label{sec:833}
+
+\subsection{The source procedure}
+TR-55 Chapter~2 computes the runoff of a watershed with several land covers from one area-weighted
+curve number (Worksheet~2): with area fractions $w_i\ge0$, $\sum_iw_i=1$, and curve numbers
+$\CN_i\in(0,100]$, the composite curve number is $\overline{\CN}=\sum_iw_i\CN_i$, and runoff is
+computed once from Eq.~\eqref{eq:cn}. The alternative computes runoff for each sub-area and
+area-weights the depths. Writing $Q_P(c)$ for the runoff of curve number $c$ in a storm of depth
+$P$ (the Lean function \lean{runoff}), the two results are
+\begin{equation}
+A(P)=Q_P\Bigl(\sum_iw_i\CN_i\Bigr)\quad\text{(composite)},\qquad
+B(P)=\sum_iw_i\,Q_P(\CN_i)\quad\text{(area-weighted runoff)}.
+\label{eq:AB}
+\end{equation}
+The question formalized is whether one of them is always the larger.
+
+\subsection{How the formalization exposed the bound}
+The statement $A(P)\le B(P)$ for all weights and curve numbers is Jensen's inequality for the
+function $c\mapsto Q_P(c)$. Mathlib proves Jensen's inequality (\lean{ConvexOn.map_sum_le}) for a
+function that is convex on a set containing the points, so the Lean proof required a proof that
+$Q_P$ is convex in the curve number on $(0,100]$. That convexity does not hold for every storm,
+and finding the exact condition under which it holds produced the bound. The steps, each a Lean
+theorem in \texttt{NRCS/Composite.lean}, are:
+
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \emph{Runoff as a rational function of $\CN$.} With
+        $D(c)=(P+10\lambda-10)\,c+1000(1-\lambda)=c\,(P+(1-\lambda)S(c))$ (\lean{cnD},
+        \lean{cnD_eq}), above the runoff threshold
+        \begin{equation}
+        Q_P(c)=\frac{\bigl((P+10\lambda)c-1000\lambda\bigr)^2}{c\,D(c)}
+        \qquad(\text{\lean{runoff_eq_rCN}}).
+        \end{equation}
+  \item \emph{No kink at the threshold.} Runoff is differentiable in $\CN$ at every valid curve
+        number, including the curve number at which runoff begins, where the slope is 0
+        (\lean{runoff_hasDerivAt_CN}, \lean{rCN'_eq_zero_of_eq}).
+  \item \emph{The curvature factor.} The second derivative (\lean{rCN'_hasDerivAt},
+        \lean{rCN''_eq}) has the sign of
+        \begin{equation}
+        K(c)=\lambda^2\bigl(P+(1-\lambda)S(c)\bigr)^3-P^2\bigl(P-10(1-\lambda)\bigr):
+        \label{eq:K}
+        \end{equation}
+        $K(c)\ge0$ implies $Q_P''(c)\ge0$ (\lean{rCN''_nonneg}) and $K(c)<0$ implies
+        $Q_P''(c)<0$ (\lean{rCN''_neg}).
+  \item \emph{The worst case is $\CN=100$.} $P+(1-\lambda)S(c)$ decreases as $c$ increases, so if
+        $K(b)\ge0$ then $K(c)\ge0$ for every $0<c\le b$ (\lean{cond_mono}).
+  \item \emph{The bound.} $S(100)=0$, and
+        $\lambda^2P^3-P^2(P-10(1-\lambda))=P^2(1-\lambda)\bigl(10-P(1+\lambda)\bigr)$, so
+        \begin{equation}
+        K(100)\ge0\iff P(1+\lambda)\le10\iff P\le\frac{10}{1+\lambda}
+        \qquad(\text{\lean{cond_at_100_iff}}).
+        \end{equation}
+\end{enumerate}
+
+Steps 2 to 5 give convexity of $Q_P$ on $(0,100]$ for every storm with $P(1+\lambda)\le10$
+(\lean{runoff_convexOn_CN_of_le}), and Jensen's inequality gives the main result:
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+theorem composite_CN_le {ι : Type*} (t : Finset ι) (w CN : ι → ℝ)
+    {P lam : ℝ} (hP : 0 < P) (hl0 : 0 ≤ lam) (hl1 : lam < 1)
+    (hPb : P * (1 + lam) ≤ 10)
+    (hw0 : ∀ i ∈ t, 0 ≤ w i) (hw1 : ∑ i ∈ t, w i = 1)
+    (hCN : ∀ i ∈ t, CN i ∈ Ioc 0 100) :
+    runoff P (∑ i ∈ t, w i * CN i) lam ≤ ∑ i ∈ t, w i * runoff P (CN i) lam
+\end{lstlisting}
+\end{minipage}
+
+For $\lambda=0.20$ the bound is $P\le10/1.2=25/3\approx8.33$~in; for $\lambda=0.05$ it is
+$P\le200/21\approx9.52$~in. The theorem holds for any number of sub-areas, any area fractions and
+any curve numbers in $(0,100]$. Figure~\ref{fig:K100} plots $K(100)$ against storm depth.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.82\textwidth, height=6.2cm,
+  xlabel={Storm depth $P$ (in)}, ylabel={Curvature factor $K(100)$},
+  xmin=0, xmax=12, ymin=-120, ymax=130,
+  axis lines=left, grid=major, grid style={black!12},
+  legend pos=south west, legend style={font=\small, draw=black!30},
+  tick label style={font=\small}, label style={font=\small}]
+\addplot[domain=0:12, samples=200, thick, blue!70!black] {x^2*0.8*(10-1.2*x)};
+\addlegendentry{$\lambda=0.20$}
+\addplot[domain=0:12, samples=200, thick, dashed, red!70!black] {x^2*0.95*(10-1.05*x)};
+\addlegendentry{$\lambda=0.05$}
+\addplot[black!60, thin, forget plot] coordinates {(0,0) (12,0)};
+\addplot[only marks, mark=*, mark size=1.8pt, blue!70!black, forget plot] coordinates {(8.3333,0)};
+\addplot[only marks, mark=*, mark size=1.8pt, red!70!black, forget plot] coordinates {(9.5238,0)};
+\node[font=\small, blue!70!black, anchor=north east] at (axis cs:8.2,-6) {$25/3\approx8.33$};
+\node[font=\small, red!70!black, anchor=south west] at (axis cs:9.65,6) {$200/21\approx9.52$};
+\end{axis}
+\end{tikzpicture}
+\caption[Curvature factor at CN 100]{The curvature factor of Eq.~\eqref{eq:K} at $\CN=100$, $K(100)=P^2(1-\lambda)(10-P(1+\lambda))$. It is non-negative exactly for
+$P\le10/(1+\lambda)$ (\lean{cond_at_100_iff}); in that range runoff is convex in $\CN$ on
+$(0,100]$ (\lean{runoff_convexOn_CN_of_le}) and the composite curve number cannot overestimate
+(\lean{composite_CN_le}).}
+\label{fig:K100}
+\end{figure}
+
+\subsection{The bound is sharp}
+Above the bound the direction of the error is not fixed. If $P(1+\lambda)>10$, then $K(100)<0$
+(\lean{cond_neg_at_100_iff}); by continuity $K<0$ on an interval $[c,100]$ on which runoff has
+begun, runoff is strictly concave in $\CN$ there (\lean{runoff_strictConcaveOn_CN}), and
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}
+theorem composite_CN_gt_exists {P lam : ℝ} (hP : 0 < P) (hl0 : 0 ≤ lam)
+    (hl1 : lam < 1) (hPb : 10 < P * (1 + lam)) :
+    ∃ CN₁ CN₂ : ℝ, 0 < CN₁ ∧ CN₁ < CN₂ ∧ CN₂ ≤ 100 ∧
+      (runoff P CN₁ lam + runoff P CN₂ lam) / 2 < runoff P ((CN₁ + CN₂) / 2) lam
+\end{lstlisting}
+\end{minipage}
+
+So the constant $10/(1+\lambda)$ in \lean{composite_CN_le} cannot be replaced by any larger number.
+Two worked cases are proved with exact rational values at $\lambda=0.20$:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item a 12-inch storm on a watershed that is half lawn ($\CN=60$) and half pavement ($\CN=98$):
+        $Q_{12}(60)=256/39\approx6.56$, $Q_{12}(98)=85849/7301\approx11.76$, so $B=9.16$~in, while
+        the composite $\CN=79$ gives $Q_{12}(79)=22801/2449\approx9.31$~in
+        (\lean{runoff_12_60}, \lean{runoff_12_98}, \lean{runoff_12_79},
+        \lean{composite_CN_counterexample_12});
+  \item a 20-inch storm, half $\CN=40$ and half $\CN=100$: the composite $\CN=70$ gives
+        $4489/287\approx15.64$~in against an area-weighted $14.52$~in
+        (\lean{composite_CN_counterexample}).
+\end{itemize}
+Figure~\ref{fig:convex6} shows a storm below the bound and Figure~\ref{fig:concave12} shows the
+lawn and pavement watershed in the 12-inch storm.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.82\textwidth, height=6.2cm,
+  xlabel={Curve number $\CN$}, ylabel={Runoff $Q$ (in)},
+  xmin=20, xmax=100, ymin=0, ymax=6.5, clip=false,
+  axis lines=left, grid=major, grid style={black!12},
+  legend pos=north west, legend style={font=\small, draw=black!30},
+  tick label style={font=\small}, label style={font=\small}]
+\addplot[domain=20:100, samples=300, thick, blue!70!black]
+  {(6 > 0.2*(1000/x-10)) ? ((6-0.2*(1000/x-10))^2/(6+0.8*(1000/x-10))) : 0};
+\addlegendentry{$Q_P(\CN)$, $P=6$ in, $\lambda=0.20$}
+\addplot[thick, dashed, red!70!black] coordinates
+  {(40,{(6-0.2*(1000/40-10))^2/(6+0.8*(1000/40-10))}) (98,{(6-0.2*(1000/98-10))^2/(6+0.8*(1000/98-10))})};
+\addlegendentry{chord from $\CN=40$ to $\CN=98$}
+\addplot[only marks, mark=*, mark size=1.8pt, red!70!black, forget plot] coordinates
+  {(40,{(6-0.2*(1000/40-10))^2/(6+0.8*(1000/40-10))}) (98,{(6-0.2*(1000/98-10))^2/(6+0.8*(1000/98-10))})};
+\end{axis}
+\end{tikzpicture}
+\caption[Runoff versus CN, 6-inch storm]{A storm below the bound ($P=6$~in, $\lambda=0.20$, $P(1+\lambda)=7.2\le10$). Runoff is
+convex in $\CN$, so the chord between two curve numbers lies on or above the curve: the
+area-weighted runoff is at least the composite-CN runoff for every area split
+(\lean{composite_CN_le_two}).}
+\label{fig:convex6}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=0.82\textwidth, height=6.4cm,
+  xlabel={Curve number $\CN$}, ylabel={Runoff $Q$ (in)},
+  xmin=55, xmax=100, ymin=5, ymax=13,
+  axis lines=left, grid=major, grid style={black!12},
+  legend pos=south east, legend style={font=\small, draw=black!30},
+  tick label style={font=\small}, label style={font=\small}]
+\addplot[domain=55:100, samples=300, thick, blue!70!black]
+  {(12 > 0.2*(1000/x-10)) ? ((12-0.2*(1000/x-10))^2/(12+0.8*(1000/x-10))) : 0};
+\addlegendentry{$Q_P(\CN)$, $P=12$ in, $\lambda=0.20$}
+\addplot[thick, dashed, red!70!black] coordinates {(60,6.5641) (98,11.7585)};
+\addlegendentry{chord from $\CN=60$ to $\CN=98$}
+\addplot[only marks, mark=*, mark size=1.8pt, red!70!black, forget plot] coordinates {(60,6.5641) (98,11.7585) (79,9.1613)};
+\addplot[only marks, mark=square*, mark size=1.8pt, blue!70!black, forget plot] coordinates {(79,9.3103)};
+\draw[-{Stealth[length=2mm]}, red!70!black] (axis cs:83,8.1) node[anchor=west, font=\small] {area-weighted $B=9.16$} -- (axis cs:79.4,9.0);
+\draw[-{Stealth[length=2mm]}, blue!70!black] (axis cs:70,11.2) node[anchor=south, font=\small] {composite $A=Q_{12}(79)=9.31$} -- (axis cs:78.7,9.45);
+\end{axis}
+\end{tikzpicture}
+\caption[Runoff versus CN, 12-inch storm]{A storm above the bound ($P=12$~in, $\lambda=0.20$). Near $\CN=100$ runoff is concave in
+$\CN$ (\lean{runoff_strictConcaveOn_CN}). For equal areas of $\CN=60$ and $\CN=98$, the composite
+$\CN=79$ gives $9.31$~in, above the area-weighted $9.16$~in
+(\lean{composite_CN_counterexample_12}).}
+\label{fig:concave12}
+\end{figure}
+
+\subsection{Large storms and per-watershed bounds}
+Two further theorems describe the error beyond the bound.
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \emph{Large-storm limit.} For any sub-areas,
+        \begin{equation}
+        \lim_{P\to\infty}\bigl(A(P)-B(P)\bigr)=(1+\lambda)\Bigl(\sum_iw_iS(\CN_i)-S\bigl(\textstyle\sum_iw_i\CN_i\bigr)\Bigr)
+        \qquad(\text{\lean{composite_bias_tendsto}}).
+        \end{equation}
+        Because $S$ is strictly convex in $\CN$ (\lean{S_lt_weighted}), the limit is positive for
+        two sub-areas with unequal curve numbers and $0<w<1$, and for such a watershed there is a
+        storm depth $P_0$ beyond which the composite curve number gives strictly more runoff
+        (\lean{composite_CN_gt_large_storm}).
+  \item \emph{Per-watershed extension.} If the largest curve number in the watershed is $b\le100$
+        and $K(b)\ge0$, that is $P^2(P-10(1-\lambda))\le\lambda^2(P+(1-\lambda)S(b))^3$, then
+        $A(P)\le B(P)$ (\lean{composite_CN_le_of_cond}). The condition at $\CN=100$ implies the
+        condition at every $b\le100$ (\lean{cond_mono}), so this theorem contains
+        \lean{composite_CN_le} as the case $b=100$.
+\end{itemize}
+
+\subsection{What the formalization changed}
+Stated informally, ``the composite curve number underestimates runoff'' reads as a property of the
+method. The Lean statement had to name its hypotheses, and the proof had to establish convexity on
+the whole interval $(0,100]$, where the curvature factor $K$ is smallest at $\CN=100$. The storm
+depth $P\le10/(1+\lambda)$ is therefore not a fitted threshold: it is the exact condition $K(100)\ge0$,
+and \lean{composite_CN_gt_exists} shows that no larger storm depth gives the same guarantee for all
+watersheds. The constants 1000 and 10 of $S=1000/\CN-10$ enter the bound, so it is stated in
+inches.
+
+% ==================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Formalization of engineering and safety standards.} Proof assistants have been applied
+to safety-critical engineering systems and to numerical programs. Jeannin et al.\ verified, in the
+hybrid-systems prover KeYmaera~X, the conditions under which advisories of the next-generation
+airborne collision avoidance system ACAS~X are safe, and found cases where the system's advisories
+conflicted with their safety theorem~\cite{Jeannin2015}. Boldo et al.\ gave a mechanized proof in
+Coq, through Frama-C, of a C program solving the one-dimensional wave equation, bounding both the
+method error and the floating-point round-off error~\cite{Boldo2013}. In hydraulic software,
+Dickinson formalized the cross-section geometry of EPA SWMM~5.2.4 in Lean~4 and reproduced three
+defects in the compiled engine~\cite{Dickinson2026}, and FloodProofs combines Lean~4 proofs about
+exact-arithmetic models of flood-hydraulics code with differential tests against the compiled
+engines~\cite{floodproofs}. These projects verify programs or designs against specifications.
+StormwaterLean formalizes the published handbook equations themselves over $\mathbb{R}$, derives
+them from their stated physical assumptions where the handbook gives one, and checks the printed
+worked examples; it makes no claim about any program.
+
+\paragraph{Calculus and physics in Lean and Mathlib.} Bobbin et al.\ formalized the Langmuir and
+BET adsorption derivations, kinematic equations and gas laws in Lean~\cite{Bobbin2024}, and
+LeanBET implemented BET surface-area analysis in Lean~4 with proofs over the real numbers and an
+executable floating-point version~\cite{LeanBET2026}. HepLean formalizes definitions and results of
+high energy physics in Lean~4~\cite{HepLean2024}. StormwaterLean uses the same library,
+Mathlib~\cite{mathlib2020}, for continuous and discrete models: derivatives (\lstinline|HasDerivAt|)
+for the slope and curvature of runoff in the curve number and for $dV/dh=A$; interval integrals and
+the fundamental theorem of calculus for storage, the kinematic travel time and the weir and V-notch
+strip integrals; convexity and Jensen's inequality (\lean{ConvexOn.map_sum_le}) for the composite
+curve number; limits (\lstinline|Tendsto|) for large-storm behaviour; the intermediate value theorem
+for the existence of a routing outflow; and finite sums for convolution and mass balance.
+
+\paragraph{Neuro-symbolic verification and scientific machine-learning guardrails.}
+Physics-informed neural networks add the residual of a governing differential equation to the
+training loss~\cite{Raissi2019}; the physics is then a soft penalty, satisfied approximately on the
+training points, with no guarantee at a given input. Neural-network verification, for example
+Reluplex~\cite{Katz2017}, proves properties of a trained network itself and was demonstrated on a
+prototype ACAS~Xu network. Runtime monitors check outputs as they are produced, but the properties a
+monitor tests are written by hand and are not themselves proved. The checker of
+Section~\ref{sec:neural} differs from all three: it does not train or verify the generator, and each
+test it applies is a kernel-checked theorem about the handbook equation, valid for every input that
+satisfies the theorem's hypotheses.
+
+% ==================================================================
+\section{What Lean Proves and Does Not Prove}
+\label{sec:limits}
+
+\paragraph{Exact real arithmetic, not floating point.} Every definition and theorem is over
+$\mathbb{R}$. The theorems are statements about the equations as mathematical functions. They make
+no claim about any floating-point implementation: a program that evaluates Eq.~\eqref{eq:cn} in
+IEEE double precision can still differ from the exact value by rounding, and a Lean theorem does
+not bound that difference. The definitions are marked \lstinline|noncomputable| and are not
+executed. Numerical checks in Section~\ref{sec:examples} are proved either as exact equalities of
+rational numbers or as two-sided bounds on real quantities.
+
+\paragraph{Division by zero and other conventions.} Mathlib defines $x/0=0$, $\sqrt{x}=0$ for
+$x<0$, and conventional values for real powers of non-positive bases. These conventions keep the
+definitions total. They are never used as physical values: each theorem about physical behaviour
+carries hypotheses such as $0<\CN\le100$, $P>I_a$, $n>0$, $s>0$ or $\Delta t>0$ that exclude the
+points where the conventions apply, or it holds for all inputs because it is an algebraic identity
+(for example \lean{water_balance}).
+
+\paragraph{Units in documentation, not in types.} Units (inches, feet, hours, seconds, square
+miles, ft$^3$/s, acre-feet) are stated in the documentation string of each definition and checked
+by reading. They are not encoded in Lean types, so Lean does not reject an expression that adds
+inches to feet. Constants that carry units, such as $1000$ and $10$ in $S=1000/\CN-10$, $1.49$ in
+Manning's equation and $645.33$ in the peak rate factor, are valid only in the units the
+documentation states. Some conversion constants are proved from their definitions, for example
+$645.33=1936/3$ from square miles, inches and hours (\lean{convFactor_eq}).
+
+\paragraph{Domain hypotheses.} A theorem applies only to inputs that satisfy its hypotheses. The
+lag equation, for example, is formalized for every valid curve number, while NEH~630 (p.~15-4)
+restricts its use to curve numbers between 50 and 95; the theorems neither impose nor check that
+restriction. Similarly, the attenuation theorem \lean{outflow_le_inflow_peak} assumes that both
+$S$ and $\varphi$ are non-decreasing in outflow.
+
+\paragraph{Empirical constants are inputs, not results.} Lean proves properties of the equations
+as printed. It does not establish that the coefficient $0.007$ and the exponents of TR-55
+Eq.~3-3, the exponent $0.385$ of the Villemonte equation, the lag-equation constants or the
+initial-abstraction ratio $\lambda$ describe real watersheds. Derivation theorems show what a
+formula follows from (for example, Manning flow for the kinematic travel time, Bernoulli for the
+orifice equation, proportionality for the runoff equation); the physical validity of those
+assumptions is outside the proofs.
+
+\paragraph{Correspondence with the source documents.} Whether a Lean definition is the equation
+printed in the handbook cannot be checked by Lean. Each definition cites its equation and page,
+and the definitions were compared by reading with the source documents: TR-55~\cite{TR55}, NEH
+Part~630 Chapters 10, 15, 16 and 17~\cite{NEH630Ch10,NEH630Ch15draft,NEH630Ch16,NEH630Ch17}
+and NEH Part~650 Chapters 3 and 11~\cite{NEH650Ch3,NEH650Ch11}. The reproductions of
+Section~\ref{sec:examples} are an independent check of that correspondence: a mistranscribed
+definition would not reproduce the printed tables to the stated precision.
+
+\paragraph{Trusted base.} The guarantees rest on the Lean~4 kernel, on the definitions in Mathlib
+used by the statements (real numbers, derivatives, integrals, convexity, finite sums), and on the
+three standard axioms. The axiom audit of Section~\ref{sec:arch} confirms that no further axiom
+and no \texttt{sorry} enter any of the 810 declarations.
+
+\paragraph{Scope.} The six modules cover the equations of Table~\ref{tab:sources}. Other methods
+in the same documents, for example the TR-55 graphical peak discharge method (Chapter~4) and the
+detention storage estimate (Chapter~6), are not formalized and no claim is made about them.
+
+% ==================================================================
+\begin{thebibliography}{99}
+
+\bibitem{TR55}
+USDA Natural Resources Conservation Service.
+\newblock \emph{Urban Hydrology for Small Watersheds}.
+\newblock Technical Release 55 (210-VI-TR-55), Second Edition.
+\newblock U.S. Department of Agriculture, Washington, DC, June 1986.
+
+\bibitem{NEH630Ch10}
+USDA Natural Resources Conservation Service.
+\newblock Chapter 10: Estimation of direct runoff from storm rainfall.
+\newblock In \emph{National Engineering Handbook, Part 630 Hydrology} (210-VI-NEH).
+\newblock U.S. Department of Agriculture, Washington, DC, July 2004.
+
+\bibitem{NEH630Ch15draft}
+USDA Natural Resources Conservation Service.
+\newblock Chapter 15: Time of concentration (draft).
+\newblock In \emph{National Engineering Handbook, Part 630 Hydrology} (210-VI-NEH).
+\newblock U.S. Department of Agriculture, Washington, DC, October 2008.
+
+\bibitem{NEH630Ch16}
+USDA Natural Resources Conservation Service.
+\newblock Chapter 16: Hydrographs.
+\newblock In \emph{National Engineering Handbook, Part 630 Hydrology} (210-VI-NEH).
+\newblock U.S. Department of Agriculture, Washington, DC, March 2007.
+
+\bibitem{NEH630Ch17}
+USDA Natural Resources Conservation Service.
+\newblock Chapter 17: Flood routing.
+\newblock In \emph{National Engineering Handbook, Part 630 Hydrology} (210-VI-NEH, Amendment 69).
+\newblock U.S. Department of Agriculture, Washington, DC, April 2014.
+
+\bibitem{NEH650Ch3}
+USDA Natural Resources Conservation Service.
+\newblock Chapter 3: Hydraulics.
+\newblock In \emph{National Engineering Handbook, Part 650 Engineering Field Handbook} (210-650-H), Second Edition.
+\newblock U.S. Department of Agriculture, Washington, DC, July 2022.
+
+\bibitem{NEH650Ch11}
+USDA Natural Resources Conservation Service.
+\newblock Chapter 11: Ponds and reservoirs.
+\newblock In \emph{National Engineering Handbook, Part 650 Engineering Field Handbook} (210-650-H), Second Edition.
+\newblock U.S. Department of Agriculture, Washington, DC, February 2021.
+
+\bibitem{deMoura2021}
+L.~de~Moura and S.~Ullrich.
+\newblock The {Lean} 4 theorem prover and programming language.
+\newblock In \emph{Automated Deduction -- CADE 28}, Lecture Notes in Computer Science, vol.~12699,
+  pp.~625--635. Springer, 2021.
+\newblock doi:10.1007/978-3-030-79876-5\_37.
+
+\bibitem{mathlib2020}
+The mathlib Community.
+\newblock The {Lean} mathematical library.
+\newblock In \emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified
+  Programs and Proofs (CPP 2020)}, pp.~367--381, 2020.
+\newblock doi:10.1145/3372885.3373824.
+
+\bibitem{Jeannin2015}
+J.-B. Jeannin, K.~Ghorbal, Y.~Kouskoulas, R.~Gardner, A.~Schmidt, E.~Zawadzki and A.~Platzer.
+\newblock A formally verified hybrid system for the next-generation airborne collision avoidance
+  system.
+\newblock In \emph{Tools and Algorithms for the Construction and Analysis of Systems (TACAS 2015)},
+  Lecture Notes in Computer Science, vol.~9035, pp.~21--36. Springer, 2015.
+\newblock doi:10.1007/978-3-662-46681-0\_2.
+
+\bibitem{Boldo2013}
+S.~Boldo, F.~Cl\'ement, J.-C. Filli\^atre, M.~Mayero, G.~Melquiond and P.~Weis.
+\newblock Wave equation numerical resolution: a comprehensive mechanized proof of a {C} program.
+\newblock \emph{Journal of Automated Reasoning}, 50(4):423--456, 2013.
+\newblock doi:10.1007/s10817-012-9255-4.
+
+\bibitem{Dickinson2026}
+R.~E. Dickinson.
+\newblock {EPA SWMM} 5.2.4 cross-section geometry checked in {Lean} 4.
+\newblock GitHub repository \texttt{dickinsonre/swmm5-xsect-lean}, 2026.
+\newblock \url{https://github.com/dickinsonre/swmm5-xsect-lean}. Not peer reviewed.
+
+\bibitem{floodproofs}
+W.~M. Katzenmeyer.
+\newblock {FloodProofs}.
+\newblock GitHub repository \texttt{gpt-cmdr/floodproofs}, 2026.
+\newblock \url{https://github.com/gpt-cmdr/floodproofs}. Not peer reviewed.
+
+\bibitem{Bobbin2024}
+M.~P. Bobbin, S.~Sharlin, P.~Feyzishendi, A.~H. Dang, C.~M. Wraback and T.~R. Josephson.
+\newblock Formalizing chemical physics using the {Lean} theorem prover.
+\newblock \emph{Digital Discovery}, 3:264--280, 2024.
+\newblock doi:10.1039/D3DD00077J.
+
+\bibitem{LeanBET2026}
+Ugwuanyi, Jones, Velkey and T.~R. Josephson.
+\newblock {LeanBET}: Formally-verified surface area calculations in {Lean}.
+\newblock arXiv:2605.16169, 2026.
+
+\bibitem{HepLean2024}
+J.~Tooby-Smith.
+\newblock {HepLean}: Digitalising high energy physics.
+\newblock arXiv:2405.08863, 2024.
+
+\bibitem{Raissi2019}
+M.~Raissi, P.~Perdikaris and G.~E. Karniadakis.
+\newblock Physics-informed neural networks: A deep learning framework for solving forward and
+  inverse problems involving nonlinear partial differential equations.
+\newblock \emph{Journal of Computational Physics}, 378:686--707, 2019.
+\newblock doi:10.1016/j.jcp.2018.10.045.
+
+\bibitem{Katz2017}
+G.~Katz, C.~Barrett, D.~L. Dill, K.~Julian and M.~J. Kochenderfer.
+\newblock Reluplex: An efficient {SMT} solver for verifying deep neural networks.
+\newblock In \emph{Computer Aided Verification (CAV 2017)}, Lecture Notes in Computer Science,
+  vol.~10426, pp.~97--117. Springer, 2017.
+\newblock doi:10.1007/978-3-319-63387-9\_5.
+
+\end{thebibliography}
+
+\end{document}
