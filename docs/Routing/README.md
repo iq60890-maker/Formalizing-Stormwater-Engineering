@@ -34,6 +34,7 @@ examples of the handbook line by line.
 | `Muskingum.lean` | 3 | Muskingum: eq. 17-7 derived, coefficients, sign conditions, superposition, conservation, linear-reservoir and translation limits |
 | `Cunge.lean` | 4 | Muskingum-Cunge: wave celerity, kinematic wave, X from equal diffusivities, Courant and grid Reynolds numbers, accuracy limit |
 | `Example.lean` | check | NEH 630 Examples 17-1 (channel), 17-2 (reservoir), 17-4 (Muskingum-Cunge) |
+| `Pond.lean` | 6 (Stage A) | The step solved for the water level; the Lean link from Modules 4 and 5 to routing; a solution exists exactly when the known side is between the bracket ends; named errors when it is not |
 | `Table.lean` | 5 (Stage A) | Stage, storage and discharge tables: a check that names the first bad row, a lookup that refuses outside the data, and the properties of straight-line interpolation and its inverse |
 
 No machine learning is used anywhere: every result is a proof checked by Lean. Validation
@@ -284,8 +285,59 @@ for inversion, which is not unique there (`seg_swap` needs values rising strictl
 
 Figure: [routing_table_lookup.png](figures/routing_table_lookup.png).
 
+## Step 6: the pond step solved for the water level (`Pond.lean`, Stage A)
+
+Eq. 17-3 with storage `S = V(h)` and outflow `O = Q(h)` read at the same water level:
+
+  `ψ(h₂) = (I₁ + I₂)/2 + φ(h₁)`, with `ψ(h) = V(h)/Δt + Q(h)/2` and `φ(h) = V(h)/Δt − Q(h)/2`.
+
+This is the handbook's equation unchanged; only the unknown is the level `h₂`. It connects the
+stage–storage curve (Module 4) and the rating (Module 5) to routing with no `S(O)` in between.
+That matters for a pond with a permanent pool below the lowest outlet: there `Q = 0` over a range
+of levels, storage is not a function of outflow, and the outflow form does not exist. In the
+level form the outflow is `Q(h) ≥ 0` by construction, so a negative outflow cannot appear;
+instead the step reports `belowBottom`, which is the same condition (`recession_below_iff`).
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `psi`, `phi`, `rhs` (defs) | `ψ(h)`, `φ(h)`, `r = (I₁ + I₂)/2 + φ(h₁)` | The level form of eq. 17-3 |
+| `psi_eq_phi_add` | `ψ = φ + Q` | |
+| `step_iff_continuity` | `ψ(h₂) = r ⇔` eq. 17-2 with `V(h₁), V(h₂), Q(h₁), Q(h₂)` | **The level step is the handbook's continuity equation** |
+| `IsRoutingH` (def), `IsRoutingH.mass_balance` | inflow volume − outflow volume = `V(h_N) − V(h_0)` | Step 1's exact mass balance applies to the level form |
+| `psi_strictMonoOn` | storage rises strictly, rating never falls ⇒ `ψ` rises strictly | One level per step |
+| `psi_continuousOn` | storage and rating continuous ⇒ `ψ` continuous | |
+| `storage_strictMono'` | area continuous and positive ⇒ `V` rises strictly at every level | Module 4 |
+| `riserPond_psi`, `riserBarrelPond_psi` | area curve + riser (with or without barrel): `ψ` strictly rising and continuous everywhere | **The Lean link from Modules 4 and 5 to Module 6** |
+| `riserPond_psi_bottom`, `psi_bottom` | `ψ(h₀) = 0` at the pond bottom | |
+| `tableDomain` (def), `tablePond_psi` | tables (storage strictly rising, discharge never falling): `ψ` strictly rising and continuous where both can be read | The same for NEH-style tables (Step 5) |
+| `rhs_nonneg` | inflows ≥ 0 and `Q(h₁)/2 ≤ V(h₁)/Δt` ⇒ `r ≥ 0` | Under the handbook's `Δt ≤ 2S/O`, a step never falls below the bottom |
+| `recession_below_iff` | no inflow: `r < ψ(h₀) ⇔ V(h₁)/Δt < Q(h₁)/2` | **The handbook's negative-outflow warning is the `belowBottom` case** |
+| `root_exists_iff` | a level in `[lo, hi]` solves the step `⇔ ψ(lo) ≤ r ≤ ψ(hi)` | **Exactly when a step has a solution**: both directions |
+| `root_existsUnique` | …and then exactly one | |
+| `StepError` (def) | `invalidInput`, `belowBottom r ψ(lo)`, `aboveTop r ψ(hi)` | Why a step cannot be solved |
+| `checkBracket` (def) | `ok` or the reason | **Never returns a number when there is no solution** |
+| `checkBracket_eq_ok_iff` | `ok ⇔ Δt > 0, lo < hi, ψ(lo) ≤ r ≤ ψ(hi)` | |
+| `existsUnique_of_checkBracket` | `ok ⇒` exactly one solving level | |
+| `no_root_of_belowBottom`, `no_root_of_aboveTop` | the error ⇒ no level in `[lo, hi]` solves the step | **The errors are sound** |
+| `checkBracket_eq_invalid_iff` | `invalidInput ⇔ Δt ≤ 0` or `lo ≥ hi` (real numbers) | |
+| `ex172V`, `ex172Q` (defs), `ex172_psi_ends` | Example 17-2 tables: `ψ(580) = 0`, `ψ(595) = 2,549.5` | Matches the last value of the handbook's working curve (2,549) |
+| `ex172_checkBracket` | the printed step at 4.5 days passes; both ends pass; `r = 2,600` is `aboveTop`; `r = −1` is `belowBottom`; `Δt = 0` and an empty bracket are invalid | Every outcome on the handbook's pond |
+
+**What is proven, numerical, and empirical.**
+
+- Proven (real numbers and exact fractions): everything in the table above.
+- Numerical (Float, measured in `tests/PondFloat.lean`, not proven): the same outcomes on
+  Example 17-2 in Float; a NaN `Δt` and a NaN inflow give `invalidInput` (the self-comparisons in
+  `checkBracket` catch them); an infinite right-hand side gives `aboveTop`; `ψ` rises at all
+  15,001 levels tested. When `r` is within a few units in the last place of `ψ(lo)` or `ψ(hi)`,
+  Float rounding can move it across the end; this is the Float question of gap 1.
+- Empirical: whether the top of the bracket (the last table row, or the top of the dam) is the
+  real top of the structure is a data question.
+
+Figure: [routing_pond_bracket.png](figures/routing_pond_bracket.png).
+
 ## Theorem network
 
 The network (Mermaid diagram and table) is in [network.md](network.md); one picture per step:
 `network_Continuity.png`, `network_LevelPool.png`, `network_Muskingum.png`,
-`network_Cunge.png`, `network_Example.png`, `network_Table.png`.
+`network_Cunge.png`, `network_Example.png`, `network_Table.png`, `network_Pond.png`.

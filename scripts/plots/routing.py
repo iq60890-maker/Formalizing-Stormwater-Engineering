@@ -272,6 +272,50 @@ def fig_table_lookup(out):
     save(fig, out, "routing_table_lookup")
 
 
+O172T = [0, 11.6, 32.8, 60.3, 92.8, 114.6, 149, 203.6, 289, 353, 365, 382, 401]
+
+
+def fig_pond_bracket(out):
+    """Black and white: psi(h) for Ex. 17-2 and the three outcomes of the bracket check."""
+    dt = 0.5
+    hs = np.linspace(E172[0], E172[-1], 600)
+    psi = [lookup(E172, ST172, h) / dt + lookup(E172, O172T, h) / 2 for h in hs]
+    top = psi[-1]
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    ax.plot(hs, psi, color="black", lw=1.8, label="ψ(h) = V(h)/Δt + Q(h)/2,  Δt = 0.5 day")
+    ax.axvspan(578.5, E172[0], facecolor="white", edgecolor="black", hatch="///", lw=0)
+    ax.axvspan(E172[-1], 596.5, facecolor="white", edgecolor="black", hatch="///", lw=0)
+    # r = 603: solvable
+    r = 603
+    h603 = np.interp(r, psi, hs)
+    ax.plot([578.5, h603], [r, r], color="black", lw=1, ls="--")
+    ax.plot([h603, h603], [-300, r], color="black", lw=1, ls="--")
+    ax.plot([h603], [r], marker="o", ms=6, mfc="white", mec="black")
+    ax.annotate(f"r = 603 (step at 4.5 days): one level, {h603:.2f} ft", xy=(h603, r),
+                xytext=(585.6, 330), fontsize=8.5,
+                arrowprops=dict(arrowstyle="->", color="black", lw=0.8))
+    # r = 2600: above the top
+    ax.plot([578.5, 596.5], [2600, 2600], color="black", lw=1, ls=":")
+    ax.text(580.3, 2680, "r = 2,600 > ψ(595) = 2,549.5: aboveTop (overtopping), no number returned",
+            fontsize=8.5, bbox=dict(facecolor="white", edgecolor="none", pad=1))
+    # r = -100: below the bottom
+    ax.plot([578.5, 596.5], [-100, -100], color="black", lw=1, ls="-.")
+    ax.text(580.3, -250, "r < 0 = ψ(580): belowBottom (Δt too long on the recession)", fontsize=8.5,
+            bbox=dict(facecolor="white", edgecolor="none", pad=1))
+    ax.set_xlim(578.5, 596.5)
+    ax.set_ylim(-320, 2900)
+    ax.set_xlabel("water level h (ft)")
+    ax.set_ylabel("storage indication ψ (ft³/s)")
+    ax.set_title("A step has a level in [580, 595] ft exactly when ψ(580) ≤ r ≤ ψ(595)")
+    ax.legend(loc="upper left", bbox_to_anchor=(0.0, 0.9), frameon=True, facecolor="white",
+              edgecolor="black")
+    caption(ax, "NEH 630 Ex. 17-2, Table 17-11, solved for the level. ψ rises strictly and has no "
+            "jumps, so a root exists iff r is between the ends, and is unique.\nLean: root_exists_iff, "
+            "root_existsUnique, checkBracket_eq_ok_iff, no_root_of_aboveTop, no_root_of_belowBottom, "
+            "tablePond_psi, ex172_checkBracket (Routing/Pond.lean).")
+    save(fig, out, "routing_pond_bracket")
+
+
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/Routing/figures")
     fig_ex171(out)
@@ -283,6 +327,7 @@ def main():
     fig_mc_region(out)
     fig_x_vs_dx(out)
     fig_table_lookup(out)
+    fig_pond_bracket(out)
 
 
 if __name__ == "__main__":
