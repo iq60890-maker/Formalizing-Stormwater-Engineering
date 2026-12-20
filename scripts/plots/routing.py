@@ -371,6 +371,66 @@ def fig_bisection(out):
     save(fig, out, "routing_bisection")
 
 
+def fig_float_model(out):
+    """Black and white: measured Float error in psi vs the bound proven under the rounding model."""
+    from fractions import Fraction as Fr
+    u = Fr(1, 2 ** 53)
+    E = [float(Fr(x).limit_denominator(1000)) for x in E172]
+    S = [float(Fr(y).limit_denominator(1000)) for y in ST172]
+    O = [float(Fr(y).limit_denominator(1000)) for y in O172T]
+
+    def seg_f(xs, ys, x):  # Table.seg on doubles, same operation order as Table.lerp
+        for i in range(len(xs) - 1):
+            if x <= xs[i + 1]:
+                return ys[i] + (x - xs[i]) / (xs[i + 1] - xs[i]) * (ys[i + 1] - ys[i])
+        return 0.0
+
+    def seg_q(xs, ys, x):
+        for i in range(len(xs) - 1):
+            if x <= xs[i + 1]:
+                return ys[i] + (x - xs[i]) / (xs[i + 1] - xs[i]) * (ys[i + 1] - ys[i]), i
+        return Fr(0), None
+
+    EQ, SQ, OQ = [Fr(x) for x in E], [Fr(y) for y in S], [Fr(y) for y in O]
+
+    def bound(x):
+        v, i = seg_q(EQ, SQ, x)
+        q, _ = seg_q(EQ, OQ, x)
+        bV = 8 * u * (abs(SQ[i]) + abs(SQ[i + 1] - SQ[i]))
+        bQ = 8 * u * (abs(OQ[i]) + abs(OQ[i + 1] - OQ[i]))
+        return (1 + u) ** 2 * (bV / Fr(1, 2) + bQ / 2) + 3 * u * (abs(v) / Fr(1, 2) + abs(q) / 2)
+
+    hs = [580.0 + i / 200.0 for i in range(3001)]
+    err, bnd = [], []
+    for h in hs:
+        pf = seg_f(E, S, h) / 0.5 + seg_f(E, O, h) / 2.0
+        hq = Fr(h)
+        pq = seg_q(EQ, SQ, hq)[0] / Fr(1, 2) + seg_q(EQ, OQ, hq)[0] / 2
+        err.append(float(abs(Fr(pf) - pq)))
+        bnd.append(float(bound(hq)))
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    ax.semilogy(hs, bnd, color="black", lw=1.6, label="bound proven under the rounding model")
+    pos = [(h, e) for h, e in zip(hs, err) if e > 0]
+    ax.semilogy([p[0] for p in pos], [p[1] for p in pos], ls="none", marker=".", ms=2.5,
+                color="black", label="measured |Float ψ − exact ψ| (nonzero values)")
+    zeros = len(err) - len(pos)
+    ratio = max(e / b for e, b in zip(err, bnd))
+    ax.text(588.3, 1.4e-17, f"{zeros} of {len(err)} levels: Float ψ exact (error 0, not drawn)\n"
+            f"largest error / bound = {ratio:.2f}", fontsize=8.5,
+            bbox=dict(facecolor="white", edgecolor="black", lw=0.6))
+    ax.set_xlim(579.5, 595.5)
+    ax.set_ylim(1e-17, 1e-10)
+    ax.set_xlabel("water level h (ft)")
+    ax.set_ylabel("error in ψ (ft³/s)")
+    ax.set_title("Float error in ψ = V/Δt + Q/2 stays inside the proven bound")
+    ax.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="black")
+    caption(ax, "NEH 630 Ex. 17-2 tables as stored in double precision, Δt = 0.5 day, 3,001 levels. "
+            "Exact ψ computed in fractions\nfrom the same stored numbers. Bound: lerp_eval_err and "
+            "psi_eval_err (Routing/FloatModel.lean), u = 2⁻⁵³.\nThe bound is a theorem about the "
+            "rounding model; the points are measurements of the hardware.")
+    save(fig, out, "routing_float_model")
+
+
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/Routing/figures")
     fig_ex171(out)
@@ -384,6 +444,7 @@ def main():
     fig_table_lookup(out)
     fig_pond_bracket(out)
     fig_bisection(out)
+    fig_float_model(out)
 
 
 if __name__ == "__main__":

@@ -116,7 +116,7 @@ theorem solveStep_ok {ψ : α → α} {Δt lo hi r ε : α} {n : ℕ} {s : StepR
     cases h
     obtain ⟨-, hlt, hlo, hhi⟩ := (checkBracket_eq_ok_iff ψ Δt lo hi r).1 hc
     have hab := hlt.le
-    obtain ⟨h1, h2, h3, -, -⟩ := bisect_invariant (ε := ε) n hψ hab hlo hhi
+    obtain ⟨h1, h2, h3, -, -⟩ := bisect_invariant (ε := ε) n hab hlo hhi
     obtain ⟨m1, m2⟩ := mid_mem_Icc h2
     exact ⟨h1, m1, m2, h3, resid_bisect n hψ hab hlo hhi, bisect_width ψ r ε n hab⟩
 

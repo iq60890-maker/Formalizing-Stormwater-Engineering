@@ -14,13 +14,15 @@ when `f(b) − f(a) ≤ ε` (a tolerance in flow units), or when the midpoint do
 inside the bracket (which happens on a computer only, once the bracket is a few Float spacings
 wide).
 
-Main results (any ordered field, so exact fractions and real numbers): the bracket always contains
-`r` between its end values and stays inside the starting bracket; it either meets the tolerance
-or has width exactly `(b − a)/2ⁿ`; the exact root lies in it, and the returned midpoint is within
+Main results: the bracket always contains `r` between its end values and stays inside the
+starting bracket, for any ordered number type and whatever the arithmetic computes (so rounding
+cannot break it). Over any ordered field (exact fractions, real numbers): it either meets the
+tolerance or has width at most `(b − a)/2ⁿ`; the exact root lies in it, and the returned midpoint is within
 half its width of the root; the residual `|f(mid) − r|` is at most `f(b′) − f(a′)`, which the
 solver reports; `n ≥ log₂((b − a)/δ)` passes give width at most `δ`.
 
-No theorem here applies to Float.
+No theorem here applies to Float directly; `bisect_invariant` applies to any linearly ordered
+number type, whatever its arithmetic, and `FloatModel.lean` uses it for rounded arithmetic.
 
 Units: those of the level and of `f`.
 -/
@@ -54,6 +56,42 @@ def bisect [Add α] [Sub α] [Div α] [OfNat α 2] [LE α] [DecidableLE α] [LT 
 /-- The midpoint of a bracket, `a + (b − a)/2`. -/
 def mid [Add α] [Sub α] [Div α] [OfNat α 2] (p : α × α) : α := p.1 + (p.2 - p.1) / 2
 
+/-! ## The invariant needs only the order -/
+
+section Order
+
+variable [Add α] [Sub α] [Div α] [OfNat α 2] [LinearOrder α]
+
+/-- **The bracket invariant**: if `f(a) ≤ r ≤ f(b)`, the final bracket `[a′, b′]` lies inside
+`[a, b]` and still has `f(a′) ≤ r ≤ f(b′)`.
+
+Where the arithmetic is wrong, the loop is still right. This uses only the order of the numbers and the loop's own checks; it holds **whatever `+`, `−` and `/` compute** and
+for **any function `f`**, monotone or not. So rounding in the midpoint `a + (b − a)/2` or in the
+evaluation of `f` cannot make the final bracket lose `r`: the bracket is always one whose computed
+end values straddle `r`. (On a computer this needs only that comparisons of non-NaN numbers are
+exact, which IEEE-754 requires; Lean cannot prove that about its opaque `Float`.) -/
+theorem bisect_invariant {f : α → α} {r ε : α} (n : ℕ) {a b : α}
+    (hab : a ≤ b) (ha : f a ≤ r) (hb : r ≤ f b) :
+    a ≤ (bisect f r ε n a b).1 ∧ (bisect f r ε n a b).1 ≤ (bisect f r ε n a b).2 ∧
+      (bisect f r ε n a b).2 ≤ b ∧ f (bisect f r ε n a b).1 ≤ r ∧
+      r ≤ f (bisect f r ε n a b).2 := by
+  induction n generalizing a b with
+  | zero => exact ⟨le_rfl, hab, le_rfl, ha, hb⟩
+  | succ n ih =>
+    simp only [bisect]
+    split_ifs with h1 h2 h3
+    · exact ⟨le_rfl, hab, le_rfl, ha, hb⟩
+    · obtain ⟨hm1, hm2⟩ := h2
+      have := ih hm2.le h3 hb
+      exact ⟨hm1.le.trans this.1, this.2.1, this.2.2.1, this.2.2.2⟩
+    · push Not at h3
+      obtain ⟨hm1, hm2⟩ := h2
+      have := ih hm1.le ha h3.le
+      exact ⟨this.1, this.2.1, this.2.2.1.trans hm2.le, this.2.2.2⟩
+    · exact ⟨le_rfl, hab, le_rfl, ha, hb⟩
+
+end Order
+
 section Field
 
 variable [Field α] [LinearOrder α] [IsStrictOrderedRing α]
@@ -66,29 +104,6 @@ theorem mid_mem {a b : α} (h : a < b) : a < a + (b - a) / 2 ∧ a + (b - a) / 2
 theorem mid_mem_Icc {p : α × α} (h : p.1 ≤ p.2) : p.1 ≤ mid p ∧ mid p ≤ p.2 := by
   unfold mid
   constructor <;> linarith [div_nonneg (sub_nonneg.2 h) (zero_le_two (α := α))]
-
-omit [IsStrictOrderedRing α] in
-/-- **The bracket invariant**: if `f` never falls on `[a, b]` and `f(a) ≤ r ≤ f(b)`, the final
-bracket `[a′, b′]` lies inside `[a, b]` and still has `f(a′) ≤ r ≤ f(b′)`. -/
-theorem bisect_invariant {f : α → α} {r ε : α} (n : ℕ) {a b : α}
-    (hf : MonotoneOn f (Set.Icc a b)) (hab : a ≤ b) (ha : f a ≤ r) (hb : r ≤ f b) :
-    a ≤ (bisect f r ε n a b).1 ∧ (bisect f r ε n a b).1 ≤ (bisect f r ε n a b).2 ∧
-      (bisect f r ε n a b).2 ≤ b ∧ f (bisect f r ε n a b).1 ≤ r ∧
-      r ≤ f (bisect f r ε n a b).2 := by
-  induction n generalizing a b with
-  | zero => exact ⟨le_rfl, hab, le_rfl, ha, hb⟩
-  | succ n ih =>
-    simp only [bisect]
-    split_ifs with h1 h2 h3
-    · exact ⟨le_rfl, hab, le_rfl, ha, hb⟩
-    · obtain ⟨hm1, hm2⟩ := h2
-      have := ih (hf.mono (Set.Icc_subset_Icc_left hm1.le)) hm2.le h3 hb
-      exact ⟨hm1.le.trans this.1, this.2.1, this.2.2.1, this.2.2.2⟩
-    · push Not at h3
-      obtain ⟨hm1, hm2⟩ := h2
-      have := ih (hf.mono (Set.Icc_subset_Icc_right hm2.le)) hm1.le ha h3.le
-      exact ⟨this.1, this.2.1, this.2.2.1.trans hm2.le, this.2.2.2⟩
-    · exact ⟨le_rfl, hab, le_rfl, ha, hb⟩
 
 /-- **Width**: the final bracket either meets the flow tolerance, `f(b′) − f(a′) ≤ ε`, or has
 width at most `(b − a)/2ⁿ` (each pass halves it). -/
@@ -124,7 +139,7 @@ theorem root_mem_bisect {f : α → α} {r ε x : α} (n : ℕ) {a b : α}
     (bisect f r ε n a b).1 ≤ x ∧ x ≤ (bisect f r ε n a b).2 := by
   have ha : f a ≤ r := hfx ▸ hf.monotoneOn ⟨le_rfl, hab⟩ hx hx.1
   have hb : r ≤ f b := hfx ▸ hf.monotoneOn hx ⟨hab, le_rfl⟩ hx.2
-  obtain ⟨h1, h2, h3, h4, h5⟩ := bisect_invariant (ε := ε) n hf.monotoneOn hab ha hb
+  obtain ⟨h1, h2, h3, h4, h5⟩ := bisect_invariant (ε := ε) n hab ha hb
   constructor
   · by_contra hlt
     push Not at hlt
@@ -151,7 +166,7 @@ theorem resid_bisect {f : α → α} {r ε : α} (n : ℕ) {a b : α}
     (hf : MonotoneOn f (Set.Icc a b)) (hab : a ≤ b) (ha : f a ≤ r) (hb : r ≤ f b) :
     |f (mid (bisect f r ε n a b)) - r| ≤
       f (bisect f r ε n a b).2 - f (bisect f r ε n a b).1 := by
-  obtain ⟨h1, h2, h3, h4, h5⟩ := bisect_invariant (ε := ε) n hf hab ha hb
+  obtain ⟨h1, h2, h3, h4, h5⟩ := bisect_invariant (ε := ε) n hab ha hb
   obtain ⟨m1, m2⟩ := mid_mem_Icc h2
   have hm1 := hf ⟨h1, h2.trans h3⟩ ⟨h1.trans m1, m2.trans h3⟩ m1
   have hm2 := hf ⟨h1.trans m1, m2.trans h3⟩ ⟨h1.trans h2, h3⟩ m2
@@ -164,7 +179,7 @@ theorem resid_bisect_of_slope {f : α → α} {r ε K : α} (n : ℕ) {a b : α}
     (hf : MonotoneOn f (Set.Icc a b)) (hK : ∀ x ∈ Set.Icc a b, ∀ y ∈ Set.Icc a b, x ≤ y →
       f y - f x ≤ K * (y - x)) (hK0 : 0 ≤ K) (hab : a ≤ b) (ha : f a ≤ r) (hb : r ≤ f b) :
     |f (mid (bisect f r ε n a b)) - r| ≤ max ε (K * ((b - a) / 2 ^ n)) := by
-  obtain ⟨h1, h2, h3, -, -⟩ := bisect_invariant (ε := ε) n hf hab ha hb
+  obtain ⟨h1, h2, h3, -, -⟩ := bisect_invariant (ε := ε) n hab ha hb
   refine (resid_bisect n hf hab ha hb).trans ?_
   rcases bisect_width f r ε n hab with h | h
   · exact le_max_of_le_left h

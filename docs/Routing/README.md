@@ -38,6 +38,8 @@ examples of the handbook line by line.
 | `Table.lean` | 5 (Stage A) | Stage, storage and discharge tables: a check that names the first bad row, a lookup that refuses outside the data, and the properties of straight-line interpolation and its inverse |
 | `Bisection.lean` | 7 (Stage A) | Bisection with a fixed number of passes: the answer stays in the bracket, the bracket halves each pass, level error and residual bounds |
 | `Solver.lean` | 8 (Stage A) | The routing solver: per-step results with a reported residual bound, named failures with the step number, approximate mass balance, errors never amplified |
+| `FloatModel.lean` | 9 (Stage A) | The standard rounding model: error bounds for table reading, ψ, the known side, a rounded bisection step and a rounded route |
+| `FloatRun.lean` | 9 (Stage A) | Float helpers: the exact value of a Float, and a table check that rejects NaN and infinite entries |
 
 No machine learning is used anywhere: every result is a proof checked by Lean. Validation
 against the printed numbers: [VALIDATION.md](VALIDATION.md).
@@ -280,8 +282,7 @@ for inversion, which is not unique there (`seg_swap` needs values rising strictl
   reading differs from the exact one by at most about 6 × 10⁻¹² ft³/s-days at 3,001 levels; the
   Float curve never falls at 100,001 levels; the round trip storage → stage returns the stage to
   within 10⁻¹⁰ ft; NaN gives `notANumber`, +∞ gives `aboveTable`, and a NaN in either column of a
-  table is rejected. An infinite table entry is not yet rejected; that check belongs to the Float
-  layer of gap 1.
+  table is rejected. An infinite table entry is rejected by `FloatRun.validateF` (Step 9).
 - Empirical: whether straight lines between survey rows describe the real basin. Module 4's
   end-area and frustum error bounds quantify this for regular shapes.
 
@@ -403,9 +404,51 @@ stops at the first step that cannot be solved, returning the step number and the
 
 Figure: [routing_bisection.png](figures/routing_bisection.png).
 
+## Step 9: what rounding can do (`FloatModel.lean`, `FloatRun.lean`, Stage A)
+
+Lean cannot prove anything about its `Float` type, so a real-number proof is never a proof about
+the Float run. This step does the next best thing. It proves bounds for real numbers that obey
+the **standard rounding model** of numerical analysis (Higham 2002, §2.2): every `+ − × ÷`
+returns the exact result times `(1 + δ)` with `|δ| ≤ u`, and `u = 2⁻⁵³` for IEEE-754 double
+precision. That the hardware obeys the model (no overflow, no subnormal numbers) is an
+assumption. The tests then check the bounds against actual Float runs, reading every Float's
+exact value from its bits.
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `Rounded` (def), `Rounded.abs_sub_le`, `Rounded.exact` | `x̃ = x(1 + δ)`, `|δ| ≤ u` | The rounding model |
+| `round_err`, `div_err` | rounding an inexact result: `|s − z| ≤ (1 + u) e + u|z|` | How errors pass through one operation |
+| `psi_eval_err`, `phi_eval_err` | `|ψ̃ − ψ| ≤ (1 + u)²(η_V/Δt + η_Q/2) + 3u(|V|/Δt + |Q|/2)` | Error in `ψ` and `φ` from errors in storage and outflow |
+| `rhs_eval_err` | error in the known side `r` | |
+| `mul_near_one`, `five_factor` | products of `(1 + δ)` factors stay within `6u` of 1 | Helpers |
+| `lerp_eval_err` | computed table reading within `8u(|y₀| + |y₁ − y₀|)` of the exact one | **Rounding error of a table lookup** |
+| `bisect_invariant` (Step 7) | holds for any ordered numbers and any arithmetic | **Rounding cannot make bisection lose the answer** |
+| `rounded_step_resid`, `rounded_step_resid'` | `|ψ(m) − r| ≤ ρ̃/(1 − u) + η + η_r` | **A rounded step is still certified**, by the number it reports plus evaluation error |
+| `rounded_step_level` | `|m − x| ≤ (b′ − a′) + (η + η_r)/s` when `ψ` rises at least `s` per foot | Level error of a rounded step |
+| `rounded_route_error` | `|ψ(h_N) − ψ(x_N)| ≤ Σ(ρ̃_j/(1 − u) + η + η_{r,j})`, outflow twice that | **Error of a whole rounded route** (Step 8's non-growth theorem) |
+| `FloatRun.toRat`, `unitRoundoff` (defs) | the exact fraction a Float stores; `u = 2⁻⁵³` | For tests: compare with exact answers for the same stored numbers |
+| `FloatRun.validateF` (def) | rejects the first NaN or infinite row, then `Table.validate` | Float table check |
+
+**What is proven, numerical, and empirical.**
+
+- Proven (real numbers under the rounding model): everything in the table above. Not proven:
+  that Lean's `Float` follows the model; that no intermediate value overflows or goes subnormal.
+- Numerical (measured in `tests/FloatModelCheck.lean`): on Example 17-2's tables as stored in
+  double precision, the Float `ψ` is within the proven bound at all 3,001 levels tested (largest
+  error 3.4 × 10⁻¹³ ft³/s, at most 0.15 of the bound; 102 levels exact). Over 9 routing steps,
+  the difference between the Float route and the exact route stays below 1.2 × 10⁻¹¹ ft³/s; the
+  proven bound grows from 1.9 × 10⁻¹¹ to 1.9 × 10⁻¹⁰ ft³/s. `toRat` decodes known values
+  exactly (0.1, 2⁸⁰, the smallest subnormal); `validateF` rejects NaN and ∞ rows by number.
+- Input error is separate: most decimal table entries cannot be stored exactly (581.2 ft is
+  stored as 581.2000000000000455 ft). The tests above compare with exact answers for the stored
+  numbers; Step 8's tests compare with the decimal table and found 1.1 × 10⁻¹³ ft.
+- Empirical: none.
+
+Figure: [routing_float_model.png](figures/routing_float_model.png).
+
 ## Theorem network
 
 The network (Mermaid diagram and table) is in [network.md](network.md); one picture per step:
 `network_Continuity.png`, `network_LevelPool.png`, `network_Muskingum.png`,
 `network_Cunge.png`, `network_Example.png`, `network_Table.png`, `network_Pond.png`,
-`network_Bisection.png`, `network_Solver.png`.
+`network_Bisection.png`, `network_Solver.png`, `network_FloatModel.png`, `network_FloatRun.png`.
