@@ -34,6 +34,7 @@ examples of the handbook line by line.
 | `Muskingum.lean` | 3 | Muskingum: eq. 17-7 derived, coefficients, sign conditions, superposition, conservation, linear-reservoir and translation limits |
 | `Cunge.lean` | 4 | Muskingum-Cunge: wave celerity, kinematic wave, X from equal diffusivities, Courant and grid Reynolds numbers, accuracy limit |
 | `Example.lean` | check | NEH 630 Examples 17-1 (channel), 17-2 (reservoir), 17-4 (Muskingum-Cunge) |
+| `Table.lean` | 5 (Stage A) | Stage, storage and discharge tables: a check that names the first bad row, a lookup that refuses outside the data, and the properties of straight-line interpolation and its inverse |
 
 No machine learning is used anywhere: every result is a proof checked by Lean. Validation
 against the printed numbers: [VALIDATION.md](VALIDATION.md).
@@ -212,8 +213,79 @@ reads its working curves. Full results: [VALIDATION.md](VALIDATION.md).
 
 Figure: [routing_ex174_muskingum_cunge.png](figures/routing_ex174_muskingum_cunge.png).
 
+## Step 5: reading stage, storage and discharge tables (`Table.lean`, Stage A)
+
+NEH Examples 17-1 and 17-2 give the pond as tables, and every routing step reads them. This step
+makes reading a table safe and proves what straight-line interpolation guarantees. Between rows
+`(xᵢ, yᵢ)` and `(xᵢ₊₁, yᵢ₊₁)` the reading is `f(x) = yᵢ + (x − xᵢ)/(xᵢ₊₁ − xᵢ)·(yᵢ₊₁ − yᵢ)`.
+
+Before this step the only table reader was `interp` (in `Example.lean`). It answers 0 above the
+last row: on the `Δt = 0.5`-day working curve of Table 17-11, a value of 2,600 ft³/s (the curve
+ends at 2,549) reads an outflow of 0, so a pond that overtops would show no outflow. The
+published checks never read outside a table, so they are not affected, and `interp_eq_seg` shows
+they read exactly what the new code reads.
+
+The code is written once for any number type. Every theorem holds for real numbers and for exact
+fractions `ℚ`. The same code also runs on `Float`, but **no theorem here applies to Float**:
+Float rounding is not exact arithmetic. Float is measured instead, in `tests/TableFloat.lean`.
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `lerp` (def) | `y₀ + (x − x₀)/(x₁ − x₀)·(y₁ − y₀)` | The straight line between two rows |
+| `seg` (def) | the reading on the first segment reaching `x`, or nothing | Reading a table (continues the first segment below the first row) |
+| `lookup` (def) | reading, or `belowTable`, `aboveTable`, `tooFewRows`, `notANumber` | **Reading with explicit failure**: never a number outside the data |
+| `validate` (def) | paired columns, or `lengthMismatch`, `tooFewRows`, `notIncreasing i`, `decreasing i` | **Table check** that names the first bad row instead of guessing |
+| `validate_ok` | accepted ⇒ ≥ 2 rows, levels rise strictly, values never fall | What a passed check guarantees |
+| `firstBreak_eq_none_iff` | no break found ⇔ every neighbouring pair passes | The row-by-row check is exact |
+| `seg_isSome_iff`, `seg_eq_none_iff` | a reading exists ⇔ some later row is at or above `x` | When a table can be read at all |
+| `lookup_eq_below_iff` | `belowTable` ⇔ `x < x₀` | Refuses exactly below the first row |
+| `lookup_eq_above_iff` | `aboveTable` ⇔ `x` above every row | Refuses exactly above the last row (overtopping) |
+| `lookup_eq_ok_iff`, `lookup_ok_iff_mem` | success ⇔ `x₀ ≤ x ≤` some row | Succeeds exactly inside the table |
+| `lerp_left`, `lerp_right` | the line passes through both rows | |
+| `lerp_mono`, `lerp_strictMono`, `lerp_le_right` | one segment rises when its right row is higher | |
+| `lerp_lipschitz` | one segment changes at most `K·|x − x′|` | |
+| `lerp_lerp` | the swapped line undoes the line | |
+| `seg_head`, `seg_node` | `f(xᵢ) = yᵢ` for every row | **The curve passes through every row** |
+| `seg_ge_head`, `seg_gt_head` | at or above the first row, the reading is at least (above) its value | |
+| `seg_mono` | values never fall ⇒ `x ≤ x′` gives `f(x) ≤ f(x′)` | **Monotone**: a higher stage never reads less storage |
+| `seg_strictMono` | values rise strictly ⇒ `x < x′` gives `f(x) < f(x′)` | Strictly rising |
+| `seg_injective` | strictly rising ⇒ one level per value | |
+| `seg_between` | the reading lies between the values of the rows around `x` | **No overshoot** between rows |
+| `maxSlope` (def), `maxSlope_nonneg` | the steepest segment `max |Δy|/Δx` | A slope bound computed from the table itself |
+| `slopeLE_maxSlope`, `slopeLE_of_maxSlope_le` | no segment is steeper than `maxSlope` | |
+| `seg_lipschitz` | `|f(x) − f(x′)| ≤ maxSlope·|x − x′|` | **A level error of δ gives a storage (or discharge) error of at most `maxSlope·δ`**; used for the solver's error bounds |
+| `lipschitzOnWith_seg`, `continuousOn_seg` | Lipschitz, hence continuous, where readable | **No jumps between segments** |
+| `strictX_swap`, `strictY_swap` | swapping columns swaps the two conditions | |
+| `seg_swap` | levels and values rise strictly ⇒ reading the swapped table at `f(x)` gives `x` | **Storage → stage undoes stage → storage**, exactly |
+| `seg_swap_existsUnique` | each value in range comes from exactly one level | **Inversion is well defined and unique** |
+| `lookup_swap` | round trip through the two lookups | |
+| `interp_eq_seg`, `interp_eq_of_lookup` | `interp` is `seg` on the paired columns | The published checks read exactly what the new code reads |
+| `neh_tables_valid` | Tables 17-5 and 17-11 pass `validate` (both directions) | The handbook's tables are proper tables |
+| `neh_above_table` | `interp` reads 0 at 2,600; `lookup` says `aboveTable` | **The overtopping case is caught** |
+| `neh_round_trip` | 364 ft³/s ↔ 7757/12 = 646.42 ft³/s-days | Example 17-2's peak storage, read both ways |
+| `bad_tables`, `lookup_ends` | empty, one row, unequal lengths, repeated or falling level, falling value; queries at and beyond both ends | Edge cases give the named error |
+
+**Bad tables.** A repeated level is rejected, not averaged: a real jump in a rating (an emergency
+spillway starting, say) should be entered as two close levels. A falling value is rejected. A
+value column with flat parts (no outflow below the lowest outlet) is accepted for reading but not
+for inversion, which is not unique there (`seg_swap` needs values rising strictly).
+
+**What is proven, numerical, and empirical.**
+
+- Proven (real numbers and exact fractions): everything in the table above.
+- Numerical (Float, measured in `tests/TableFloat.lean`, not proven): on Table 17-11 the Float
+  reading differs from the exact one by at most about 6 × 10⁻¹² ft³/s-days at 3,001 levels; the
+  Float curve never falls at 100,001 levels; the round trip storage → stage returns the stage to
+  within 10⁻¹⁰ ft; NaN gives `notANumber`, +∞ gives `aboveTable`, and a NaN in either column of a
+  table is rejected. An infinite table entry is not yet rejected; that check belongs to the Float
+  layer of gap 1.
+- Empirical: whether straight lines between survey rows describe the real basin. Module 4's
+  end-area and frustum error bounds quantify this for regular shapes.
+
+Figure: [routing_table_lookup.png](figures/routing_table_lookup.png).
+
 ## Theorem network
 
 The network (Mermaid diagram and table) is in [network.md](network.md); one picture per step:
 `network_Continuity.png`, `network_LevelPool.png`, `network_Muskingum.png`,
-`network_Cunge.png`, `network_Example.png`.
+`network_Cunge.png`, `network_Example.png`, `network_Table.png`.

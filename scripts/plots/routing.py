@@ -223,6 +223,55 @@ def fig_x_vs_dx(out):
     save(fig, out, "routing_mc_weighting_factor")
 
 
+# --- Step 5: table lookup (Routing/Table.lean) ---------------------------------
+E172 = [580, 581.2, 582.2, 583.2, 584.2, 585, 587, 587.5, 588, 588.5, 590, 592, 595]
+ST172 = [0, 64.5, 118.3, 172.1, 225.9, 268.9, 423.8, 462.5, 501.2, 539.9, 656.1, 863.5, 1174.5]
+
+
+def lookup(xs, ys, x):
+    """`lookup` in Routing/Table.lean: None outside [x0, xn], else the straight-line reading."""
+    if x < xs[0]:
+        return None
+    for i in range(len(xs) - 1):
+        if x <= xs[i + 1]:
+            return ys[i] + (x - xs[i]) / (xs[i + 1] - xs[i]) * (ys[i + 1] - ys[i])
+    return None
+
+
+def fig_table_lookup(out):
+    """Black and white: rows as circles, reading as a solid line, refusals hatched."""
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    xs = np.linspace(E172[0], E172[-1], 400)
+    ax.plot(xs, [lookup(E172, ST172, x) for x in xs], color="black", lw=1.6,
+            label="straight-line reading between rows")
+    ax.plot(E172, ST172, ls="none", marker="o", ms=5, mfc="white", mec="black",
+            label="Table 17-11 rows")
+    lo, hi = 578.5, 596.5
+    ax.axvspan(lo, E172[0], facecolor="white", edgecolor="black", hatch="///", lw=0)
+    ax.axvspan(E172[-1], hi, facecolor="white", edgecolor="black", hatch="///", lw=0)
+    ax.text(579.25, 1000, "below\ntable:\nerror", ha="center", fontsize=8.5,
+            bbox=dict(facecolor="white", edgecolor="black", lw=0.6))
+    ax.text(595.75, 400, "above\ntable:\nerror", ha="center", fontsize=8.5,
+            bbox=dict(facecolor="white", edgecolor="black", lw=0.6))
+    h, v = 589.875, 7757 / 12
+    ax.plot([h, h], [0, v], color="black", lw=1, ls="--")
+    ax.plot([lo, h], [v, v], color="black", lw=1, ls="--")
+    ax.annotate("peak: 589.875 ft ↔ 646.42 ft³/s-days\n(storage reads back the same stage)",
+                xy=(h, v), xytext=(581, 900), fontsize=8.5,
+                arrowprops=dict(arrowstyle="->", color="black", lw=0.8))
+    ax.set_xlim(lo, hi)
+    ax.set_ylim(0, 1300)
+    ax.set_xlabel("elevation (ft)")
+    ax.set_ylabel("storage (ft³/s-days)")
+    ax.set_title("Table lookup: a reading inside the data, an error outside it")
+    ax.legend(loc="lower right", bbox_to_anchor=(0.93, 0.02), frameon=True, facecolor="white",
+              edgecolor="black")
+    caption(ax, "NEH 630 Ex. 17-2, Table 17-11. The curve passes through every row, rises, has no "
+            "jumps; swapping columns inverts it.\nLean: lookup_eq_below_iff, lookup_eq_above_iff, "
+            "seg_node, seg_strictMono, continuousOn_seg, seg_swap, neh_round_trip (Routing/Table.lean).")
+    save(fig, out, "routing_table_lookup")
+
+
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/Routing/figures")
     fig_ex171(out)
@@ -233,6 +282,7 @@ def main():
     fig_limits(out)
     fig_mc_region(out)
     fig_x_vs_dx(out)
+    fig_table_lookup(out)
 
 
 if __name__ == "__main__":
