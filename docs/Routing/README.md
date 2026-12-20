@@ -40,6 +40,7 @@ examples of the handbook line by line.
 | `Solver.lean` | 8 (Stage A) | The routing solver: per-step results with a reported residual bound, named failures with the step number, approximate mass balance, errors never amplified |
 | `FloatModel.lean` | 9 (Stage A) | The standard rounding model: error bounds for table reading, ψ, the known side, a rounded bisection step and a rounded route |
 | `FloatRun.lean` | 9 (Stage A) | Float helpers: the exact value of a Float, and a table check that rejects NaN and infinite entries |
+| `Benchmark.lean` | Stage A check | NEH Examples 17-1 and 17-2 computed from the inflow alone (outflow form and the verified level-form solver), compared with the printed tables |
 
 No machine learning is used anywhere: every result is a proof checked by Lean. Validation
 against the printed numbers: [VALIDATION.md](VALIDATION.md).
@@ -446,9 +447,42 @@ exact value from its bits.
 
 Figure: [routing_float_model.png](figures/routing_float_model.png).
 
+## Benchmark: NEH Examples 17-1 and 17-2 from the inflow alone (`Benchmark.lean`, Stage A)
+
+`Example.lean` checks each printed row from the printed row before it. This benchmark uses
+nothing printed except the inflow column and the reach or reservoir tables, and computes every
+outflow from the start, as design software would. The handbook rounds to whole ft³/s and carries
+the rounded values forward; these runs do not round.
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `oStep`, `oRun` (defs) | `O₂ = P⁻¹((I₁ + I₂)/2 + P(O₁) − O₁)` through checked table lookups | The handbook's outflow form, with the inverse read exactly from the swapped table |
+| `maxDev` (def) | largest `|computed − printed|` | |
+| `ex171Run` (def), `ex171_bench` | Ex. 17-1: all 19 outflows within 0.85 ft³/s of Table 17-7; peak 3,826.2 at 3.0 h (printed 3,827 at 3.0 h) | **Example 17-1 reproduced** |
+| `ex172P`, `ex172ORun` (defs), `ex172_bench_O` | Ex. 17-2, outflow form with both curve changes: all 35 outflows within 0.52 ft³/s of Table 17-12 | **Example 17-2 reproduced (handbook's method)** |
+| `ex172HRun` (def), `ex172_bench_H` | Ex. 17-2, level form (Step 8's bisection solver on Table 17-11's columns): all 35 outflows within 0.51 ft³/s; peak outflow 364.1–364.2 (printed 364); peak level 589.89–589.90 ft (printed 589.9); peak storage 647.9–648.0 ft³/s-days (printed 646.4) | **Example 17-2 reproduced by the verified solver** |
+
+The one larger difference, peak storage 647.9 against the printed 646.4 ft³/s-days, is the
+handbook's rounding: it reads peak storage from the rounded peak outflow 364 ft³/s (589.875 ft,
+646.42 ft³/s-days; `neh_round_trip`). Between 588.5 and 590 ft the outflow rises only 8 ft³/s per
+foot while storage rises 77.5 ft³/s-days per foot, so dropping 0.16 ft³/s of outflow moves the
+level 0.02 ft and the storage 1.5 ft³/s-days.
+
+**What is proven, numerical, and empirical.**
+
+- Proven (exact fractions, kernel-checked): the three runs and the stated deviations. These are
+  checks of computations on fixed data, not theorems for all ponds; the general guarantees are
+  Steps 5 to 8.
+- Numerical (Float, `tests/BenchmarkFloat.lean`): the same code on Float agrees with the exact
+  runs to below 10⁻⁹ ft³/s (outflow form) and 10⁻⁶ ft (level form, where the exact run stops
+  after 30 passes), and meets the same tolerances against the printed tables.
+- Empirical: whether Table 17-11 describes the real reservoir is outside this check.
+
+Figure: [routing_benchmark_ex172.png](figures/routing_benchmark_ex172.png).
+
 ## Theorem network
 
 The network (Mermaid diagram and table) is in [network.md](network.md); one picture per step:
 `network_Continuity.png`, `network_LevelPool.png`, `network_Muskingum.png`,
 `network_Cunge.png`, `network_Example.png`, `network_Table.png`, `network_Pond.png`,
-`network_Bisection.png`, `network_Solver.png`, `network_FloatModel.png`, `network_FloatRun.png`.
+`network_Bisection.png`, `network_Solver.png`, `network_FloatModel.png`, `network_FloatRun.png`, `network_Benchmark.png`.

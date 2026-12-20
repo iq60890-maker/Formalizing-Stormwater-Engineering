@@ -65,6 +65,21 @@ formalized.
 | Peaks | `ex172_peak` | outflow 364 at 5.3 and 5.4 d; inflow 2,002 at 5.0 d; inflow 393 → 312 across them | 364 |
 | Peak storage, elevation, volume | `ex172_peak_storage` | 646.42 ft³/s-d, 589.875 ft, 1,281.8 acre-ft | 646.4, 589.9, 1,282 |
 
+## 3b. Examples 17-1 and 17-2 from the inflow alone (Stage A, `Benchmark.lean`)
+
+Sections 2 and 3 check each printed row from the printed row before it. Here every outflow is
+computed from the start using only the inflow column and the reach or reservoir tables. The
+handbook rounds to whole ft³/s and carries its rounded values forward; these runs do not round.
+
+| Run | Lean | Largest difference from the printed outflow | Peaks: computed vs printed |
+|---|---|---|---|
+| Ex. 17-1, outflow form, Table 17-5 | `ex171_bench` | 0.85 ft³/s (19 rows; 0.845 at 3.0 h) | 3,826.2 vs 3,827 ft³/s, both at 3.0 h |
+| Ex. 17-2, outflow form, both curve changes | `ex172_bench_O` | 0.52 ft³/s (35 rows; 0.519 at 8.0 d) | |
+| Ex. 17-2, level form, bisection solver on Table 17-11 | `ex172_bench_H` | 0.51 ft³/s (35 rows) | outflow 364.16 vs 364; level 589.894 vs 589.9 ft; storage 647.9 vs 646.4 ft³/s-d |
+
+The storage difference comes from the handbook reading peak storage at the rounded peak outflow
+364 (see the Routing README, Benchmark section).
+
 ## 4. Example 17-4: Muskingum-Cunge (pp. 17-37 to 17-42)
 
 | Quantity | Lean | Result | NEH prints |

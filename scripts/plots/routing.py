@@ -431,6 +431,69 @@ def fig_float_model(out):
     save(fig, out, "routing_float_model")
 
 
+def fig_benchmark(out):
+    """Black and white: Ex. 17-2 outflow computed from the inflow alone vs the printed table."""
+    I35 = I172[:10] + [I172[9]] + I172[10:25] + [I172[24]] + I172[25:]
+    O35 = O172[:10] + [O172[9]] + O172[10:25] + [O172[24]] + O172[25:]
+    T35 = T172[:10] + [T172[9]] + T172[10:25] + [T172[24]] + T172[25:]
+
+    def V(h):
+        return lookup(E172, ST172, h)
+
+    def Q(h):
+        return lookup(E172, O172T, h)
+
+    def psi(dt, h):
+        return V(h) / dt + Q(h) / 2
+
+    def solve(dt, r):
+        a, b = 580.0, 595.0
+        for _ in range(60):
+            m = a + (b - a) / 2
+            if not (a < m < b):
+                break
+            if psi(dt, m) <= r:
+                a = m
+            else:
+                b = m
+        return a + (b - a) / 2
+
+    hs = [580.0]
+    for n in range(1, 35):
+        if n in (10, 26):
+            hs.append(hs[-1])
+            continue
+        dt = 0.1 if 11 <= n <= 25 else 0.5
+        r = (I35[n - 1] + I35[n]) / 2 + V(hs[-1]) / dt - Q(hs[-1]) / 2
+        hs.append(solve(dt, r))
+    qs = [Q(h) for h in hs]
+    dev = max(abs(a - b) for a, b in zip(qs, O35))
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    ax.plot(T35, I35, color="black", lw=1, ls="--", label="inflow (printed, Table 17-12)")
+    ax.plot(T35, O35, ls="none", marker="o", ms=5, mfc="white", mec="black",
+            label="outflow printed in Table 17-12")
+    ax.plot(T35, qs, color="black", lw=1.6, label="outflow computed from the inflow alone")
+    ax.annotate("inflow peak 2,002 ft³/s\nat 5.0 days (off scale)", xy=(5.02, 700),
+                xytext=(6.3, 590), fontsize=8.5,
+                bbox=dict(facecolor="white", edgecolor="none", pad=1),
+                arrowprops=dict(arrowstyle="->", color="black", lw=0.8))
+    ax.text(6.3, 420, f"largest difference {dev:.2f} ft³/s (35 rows)\n"
+            f"computed peak {max(qs):.2f} ft³/s, printed 364\n"
+            f"computed peak level {max(hs):.3f} ft, printed 589.9",
+            fontsize=8.5, bbox=dict(facecolor="white", edgecolor="black", lw=0.6))
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 720)
+    ax.set_xlabel("time (days)")
+    ax.set_ylabel("discharge (ft³/s)")
+    ax.set_title("NEH Example 17-2 recomputed: level form, bisection, from inflow alone")
+    ax.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="black")
+    caption(ax, "Table 17-11 elevation, discharge, storage; Δt = 0.5 day, 0.1 day from 4.5 to 6.0 "
+            "days, then 0.5 day.\nThe handbook rounds to whole ft³/s; the run does not.\nLean: "
+            "ex172_bench_H (exact fractions, kernel-checked), ex172_bench_O, ex171_bench "
+            "(Routing/Benchmark.lean).")
+    save(fig, out, "routing_benchmark_ex172")
+
+
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/Routing/figures")
     fig_ex171(out)
@@ -445,6 +508,7 @@ def main():
     fig_pond_bracket(out)
     fig_bisection(out)
     fig_float_model(out)
+    fig_benchmark(out)
 
 
 if __name__ == "__main__":
