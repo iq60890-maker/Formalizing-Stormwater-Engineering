@@ -316,6 +316,61 @@ def fig_pond_bracket(out):
     save(fig, out, "routing_pond_bracket")
 
 
+def bisect_trace(f, r, eps, n, a, b):
+    """bisect (Routing/Bisection.lean), recording the bracket after every pass."""
+    trace = [(a, b)]
+    for _ in range(n):
+        if f(b) - f(a) <= eps:
+            break
+        m = a + (b - a) / 2
+        if not (a < m < b):
+            break
+        if f(m) <= r:
+            a = m
+        else:
+            b = m
+        trace.append((a, b))
+    return trace
+
+
+def fig_bisection(out):
+    """Black and white: bracket width per pass, Float run vs the proven (b - a)/2^n."""
+    dt = 0.5
+
+    def psi(h):
+        return lookup(E172, ST172, h) / dt + lookup(E172, O172T, h) / 2
+
+    tr = bisect_trace(psi, 603.0, 0.0, 200, 580.0, 595.0)
+    widths = [b - a for a, b in tr]
+    resid = [psi(b) - psi(a) for a, b in tr]
+    k = np.arange(len(widths))
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    kk = np.arange(0, 70)
+    ax.semilogy(kk, 15.0 / 2.0 ** kk, color="black", lw=1, ls="--",
+                label="proven width (b − a)/2ⁿ = 15 ft/2ⁿ (exact arithmetic)")
+    ax.semilogy(k, widths, ls="none", marker="o", ms=3.5, mfc="white", mec="black",
+                label="bracket width, Float run (ft)")
+    ax.semilogy(k, resid, ls="none", marker="s", ms=3, mfc="black", mec="black",
+                label="reported residual bound ψ(b′) − ψ(a′) (ft³/s)")
+    last = len(widths) - 1
+    ax.annotate(f"Float stops by itself after {last} passes:\nmidpoint no longer strictly inside\n"
+                f"(width {widths[-1]:.1e} ft = one Float spacing near 584 ft)",
+                xy=(last, widths[-1]), xytext=(22, 1e-19), fontsize=8.5,
+                arrowprops=dict(arrowstyle="->", color="black", lw=0.8),
+                bbox=dict(facecolor="white", edgecolor="black", lw=0.6))
+    ax.set_xlim(-1, 70)
+    ax.set_ylim(1e-21, 1e4)
+    ax.set_xlabel("bisection pass n")
+    ax.set_ylabel("width (ft) or residual bound (ft³/s)")
+    ax.set_title("Bisection on one step: width halves each pass until Float runs out of digits")
+    ax.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="black")
+    caption(ax, "NEH 630 Ex. 17-2, step at 4.5 days (r = 603 ft³/s, bracket 580–595 ft, Δt = 0.5 day).\n"
+            "Proven over exact numbers: width ≤ (b − a)/2ⁿ, root inside, |level − root| ≤ width/2,\n"
+            "|ψ(level) − r| ≤ ψ(b′) − ψ(a′). Float points are measured, not proven.\n"
+            "Lean: bisect_width, root_mem_bisect, mid_bisect_error, resid_bisect (Routing/Bisection.lean).")
+    save(fig, out, "routing_bisection")
+
+
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/Routing/figures")
     fig_ex171(out)
@@ -328,6 +383,7 @@ def main():
     fig_x_vs_dx(out)
     fig_table_lookup(out)
     fig_pond_bracket(out)
+    fig_bisection(out)
 
 
 if __name__ == "__main__":

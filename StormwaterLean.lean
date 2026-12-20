@@ -34,3 +34,5 @@ import StormwaterLean.Routing.Cunge
 import StormwaterLean.Routing.Example
 import StormwaterLean.Routing.Table
 import StormwaterLean.Routing.Pond
+import StormwaterLean.Routing.Bisection
+import StormwaterLean.Routing.Solver

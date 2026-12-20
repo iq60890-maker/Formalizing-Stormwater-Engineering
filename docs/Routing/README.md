@@ -36,6 +36,8 @@ examples of the handbook line by line.
 | `Example.lean` | check | NEH 630 Examples 17-1 (channel), 17-2 (reservoir), 17-4 (Muskingum-Cunge) |
 | `Pond.lean` | 6 (Stage A) | The step solved for the water level; the Lean link from Modules 4 and 5 to routing; a solution exists exactly when the known side is between the bracket ends; named errors when it is not |
 | `Table.lean` | 5 (Stage A) | Stage, storage and discharge tables: a check that names the first bad row, a lookup that refuses outside the data, and the properties of straight-line interpolation and its inverse |
+| `Bisection.lean` | 7 (Stage A) | Bisection with a fixed number of passes: the answer stays in the bracket, the bracket halves each pass, level error and residual bounds |
+| `Solver.lean` | 8 (Stage A) | The routing solver: per-step results with a reported residual bound, named failures with the step number, approximate mass balance, errors never amplified |
 
 No machine learning is used anywhere: every result is a proof checked by Lean. Validation
 against the printed numbers: [VALIDATION.md](VALIDATION.md).
@@ -336,8 +338,74 @@ instead the step reports `belowBottom`, which is the same condition (`recession_
 
 Figure: [routing_pond_bracket.png](figures/routing_pond_bracket.png).
 
+## Step 7: bisection for one step (`Bisection.lean`, Stage A)
+
+Bisection solves `f(x) = r` for a function that never falls, starting from a bracket with
+`f(a) ≤ r ≤ f(b)` (which Step 6's check guarantees). Each pass halves the bracket and keeps the
+half that still brackets `r`. The number of passes `n` is part of the definition, so the loop
+always ends. It also stops early when `f(b) − f(a) ≤ ε` (a tolerance in flow units), or when the
+midpoint is not strictly inside the bracket, which happens on a computer once the bracket is one
+Float spacing wide (about 1.1 × 10⁻¹³ ft near 584 ft, after 47 passes on a 15-ft bracket).
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `bisect`, `mid` (defs) | `n` passes; keep `[m, b]` if `f(m) ≤ r`, else `[a, m]`; stop if `f(b) − f(a) ≤ ε` or the midpoint is not strictly inside | The solver for one step |
+| `mid_mem`, `mid_mem_Icc` | the midpoint lies inside the bracket | |
+| `bisect_invariant` | `a ≤ a′ ≤ b′ ≤ b` and `f(a′) ≤ r ≤ f(b′)` | **The answer is never lost**: the final bracket still contains it |
+| `bisect_width` | `f(b′) − f(a′) ≤ ε` or `b′ − a′ ≤ (b − a)/2ⁿ` | Each pass halves the bracket |
+| `root_mem_bisect` | `f` rising strictly, `f(x) = r` ⇒ `a′ ≤ x ≤ b′` | The exact level is in the final bracket |
+| `mid_bisect_error` | `|mid − x| ≤ (b′ − a′)/2` | **Level error** of the returned answer |
+| `resid_bisect` | `|f(mid) − r| ≤ f(b′) − f(a′)` | **Residual bound**: the solver can compute it and report it |
+| `resid_bisect_of_slope` | slope of `f` at most `K` ⇒ `|f(mid) − r| ≤ max(ε, K(b − a)/2ⁿ)` | With Step 5's `maxSlope` or Module 5's `riserQ_lipschitz`, a bound before running |
+| `width_le_of_pow` | `2ⁿ ≥ (b − a)/δ` ⇒ `(b − a)/2ⁿ ≤ δ` | **How many passes**: 34 for a 10-ft bracket and 10⁻⁹ ft |
+
+## Step 8: the routing solver (`Solver.lean`, Stage A)
+
+Each step checks the bracket (Step 6), runs `n` bisection passes, and reports the level, the
+final bracket and the residual bound `ρ = ψ(b′) − ψ(a′)`. The route runs the steps in order and
+stops at the first step that cannot be solved, returning the step number and the reason
+(`invalidInput`, `belowBottom`, `aboveTop`); it never returns a made-up number.
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `StepResult`, `solveStep`, `routeFrom`, `route`, `levels`, `resids` (defs) | | The executable solver |
+| `solveStep_ok` | result ⇒ level in the bracket, `|ψ(level) − r| ≤ ρ`, `ρ ≤ ε` or width `≤ (hi − lo)/2ⁿ` | What one solved step guarantees |
+| `solveStep_error` | an error is the bracket check's error | **Failures are sound** (Step 6's `no_root_of_…`) |
+| `solveStep_level_error` | `|level − exact| ≤ (b′ − a′)/2` | |
+| `routeFrom_ok`, `route_ok` | route succeeds ⇒ `N` results, every level in `[lo, hi]`, step `j` misses eq. 17-3 by at most `ρ_j` | What a whole route guarantees |
+| `step_mass_error` | `Δt (ψ(h₂) − r)` = that step's volume error | A residual is a volume error |
+| `approx_mass_balance` | `|inflow vol − outflow vol − ΔV| ≤ Δt Σ ρ_j` | **Approximate mass balance**: the solver's mass error is bounded by numbers it reports |
+| `abs_sub_le_of_sameSign`, `sameSign_of_monotone`, `psi_sub`, `phi_sub` | | Helpers |
+| `phi_sub_le` | storage and outflow never fall ⇒ `|φ(x) − φ(y)| ≤ |ψ(x) − ψ(y)|` | **The carried term never enlarges a difference** |
+| `Q_sub_le`, `V_sub_le`, `level_sub_le` | `|ΔQ| ≤ 2|Δψ|`, `|ΔV| ≤ Δt|Δψ|`, `|Δh| ≤ (Δt/A)|Δψ|` (surface area `≥ A`) | Outflow, storage and level errors from a `ψ` error |
+| `psi_diff_le` | two routings: `|Δψ_N| ≤ |Δψ_0| + Σ (|ΔI_j + ΔI_{j+1}|/2 + ρ_j + σ_j)` | **Errors do not grow faster than they are made**, for every `Δt > 0`; covers inflow errors too |
+| `route_error` | computed vs exact routing: `|Δψ_N| ≤ Σ ρ_j`, `|ΔQ_N| ≤ 2 Σ ρ_j` | **The solver's error against the exact answer**, from reported numbers |
+| `ex172In`, `ex172Run`, `ex172RunCheck` (defs), `ex172_run` | Ex. 17-2, 0–4.5 days, from the inflow alone (30 passes): every `ρ ≤ 0.001` ft³/s, every outflow within 1 ft³/s of the printed column | **The solver reproduces the handbook** (exact fractions, kernel-checked) |
+| `ex172_run_errors` | 20× inflow ⇒ `aboveTop` in step 2; 5-day step from 590 ft with no inflow ⇒ `belowBottom` in step 0; `Δt = 0` ⇒ `invalidInput` | Named failures with the step number |
+
+**What is proven, numerical, and empirical.**
+
+- Proven (real numbers and exact fractions): everything in the two tables above. The non-growth
+  result needs storage and outflow that never fall with level (true for Module 4's storage and
+  Module 5's riser, `riserPond_psi`, and for checked tables, `tablePond_psi`); it holds for every
+  `Δt > 0`, so errors are never amplified whatever the time step (accuracy still depends on
+  `Δt`; that is not proven here). The handbook's `Δt ≤ 2S/O` condition is about the bracket
+  bottom (Step 6).
+- Numerical (Float, measured in `tests/SolverFloat.lean`, not proven): on Ex. 17-2 to 4.5 days,
+  Float levels agree with the exact-fraction run to 1.1 × 10⁻¹³ ft and every Float residual bound
+  is below 1.9 × 10⁻¹¹ ft³/s; the Float loop stops by itself after 47 passes (200 passes give the
+  same result); a NaN inflow is reported as `invalidInput` and an infinite inflow as `aboveTop`, at
+  the step that first uses it. A five-acre riser pond with a 400 ft³/s triangular inflow routes
+  144 steps with outflow never negative, peak outflow 161.5 ft³/s, and a volume error of about
+  1.6 × 10⁻⁸ ft³ out of 4.3 million ft³, inside `Δt Σ ρ ≈ 4.6 × 10⁻⁷` ft³.
+- Empirical: none added here. The solver reproduces the equations; whether the equations
+  describe a real pond is Modules 4 and 5's question.
+
+Figure: [routing_bisection.png](figures/routing_bisection.png).
+
 ## Theorem network
 
 The network (Mermaid diagram and table) is in [network.md](network.md); one picture per step:
 `network_Continuity.png`, `network_LevelPool.png`, `network_Muskingum.png`,
-`network_Cunge.png`, `network_Example.png`, `network_Table.png`, `network_Pond.png`.
+`network_Cunge.png`, `network_Example.png`, `network_Table.png`, `network_Pond.png`,
+`network_Bisection.png`, `network_Solver.png`.
