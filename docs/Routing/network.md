@@ -157,8 +157,8 @@ graph TD
     Routing_Table_LookupError_belowTable("belowTable"):::thm
     Routing_Table_LookupError_aboveTable("aboveTable"):::thm
     Routing_Table_LookupError_notANumber("notANumber"):::thm
-    Routing_Table_instReprLookupError_repr["def repr"]:::def
     Routing_Table_instDecidableEqLookupError["def instDecidableEqLookupError"]:::def
+    Routing_Table_instReprLookupError_repr["def repr"]:::def
     Routing_Table_instReprLookupError["def instReprLookupError"]:::def
     Routing_Table_lookup["def lookup"]:::def
     Routing_Table_TableError("TableError"):::thm
@@ -166,10 +166,10 @@ graph TD
     Routing_Table_TableError_tooFewRows("tooFewRows"):::thm
     Routing_Table_TableError_notIncreasing("notIncreasing"):::thm
     Routing_Table_TableError_decreasing("decreasing"):::thm
-    Routing_Table_instReprTableError_repr["def repr"]:::def
     Routing_Table_instReprTableError["def instReprTableError"]:::def
-    Routing_Table_instDecidableEqTableError["def instDecidableEqTableError"]:::def
     Routing_Table_instDecidableEqTableError_decEq["def decEq"]:::def
+    Routing_Table_instDecidableEqTableError["def instDecidableEqTableError"]:::def
+    Routing_Table_instReprTableError_repr["def repr"]:::def
     Routing_Table_firstBreak["def firstBreak"]:::def
     Routing_Table_validate["def validate"]:::def
     Routing_Table_StrictX["def StrictX"]:::def
@@ -691,8 +691,8 @@ One picture per step (Lean file): [Continuity](network_Continuity.png), [Cunge](
 | `Routing.Table.LookupError.belowTable` | constructor | [StormwaterLean/Routing/Table.lean:62](../../StormwaterLean/Routing/Table.lean#L62) | `LookupError` |
 | `Routing.Table.LookupError.aboveTable` | constructor | [StormwaterLean/Routing/Table.lean:64](../../StormwaterLean/Routing/Table.lean#L64) | `LookupError` |
 | `Routing.Table.LookupError.notANumber` | constructor | [StormwaterLean/Routing/Table.lean:66](../../StormwaterLean/Routing/Table.lean#L66) | `LookupError` |
-| `Routing.Table.instReprLookupError.repr` | def | [StormwaterLean/Routing/Table.lean:69](../../StormwaterLean/Routing/Table.lean#L69) | `LookupError`, `aboveTable`, `belowTable`, `casesOn`, `notANumber`, `tooFewRows` |
 | `Routing.Table.instDecidableEqLookupError` | def | [StormwaterLean/Routing/Table.lean:69](../../StormwaterLean/Routing/Table.lean#L69) | `LookupError`, `aboveTable`, `belowTable`, `casesOn`, `notANumber`, `tooFewRows` |
+| `Routing.Table.instReprLookupError.repr` | def | [StormwaterLean/Routing/Table.lean:69](../../StormwaterLean/Routing/Table.lean#L69) | `LookupError`, `aboveTable`, `belowTable`, `casesOn`, `notANumber`, `tooFewRows` |
 | `Routing.Table.instReprLookupError` | def | [StormwaterLean/Routing/Table.lean:69](../../StormwaterLean/Routing/Table.lean#L69) | `LookupError`, `repr` |
 | `Routing.Table.lookup` | def | [StormwaterLean/Routing/Table.lean:71](../../StormwaterLean/Routing/Table.lean#L71) | `LookupError`, `aboveTable`, `belowTable`, `notANumber`, `tooFewRows`, `seg` |
 | `Routing.Table.TableError` | inductive | [StormwaterLean/Routing/Table.lean:84](../../StormwaterLean/Routing/Table.lean#L84) | `decreasing`, `lengthMismatch`, `notIncreasing`, `tooFewRows` |
@@ -700,10 +700,10 @@ One picture per step (Lean file): [Continuity](network_Continuity.png), [Cunge](
 | `Routing.Table.TableError.tooFewRows` | constructor | [StormwaterLean/Routing/Table.lean:88](../../StormwaterLean/Routing/Table.lean#L88) | `TableError` |
 | `Routing.Table.TableError.notIncreasing` | constructor | [StormwaterLean/Routing/Table.lean:90](../../StormwaterLean/Routing/Table.lean#L90) | `TableError` |
 | `Routing.Table.TableError.decreasing` | constructor | [StormwaterLean/Routing/Table.lean:92](../../StormwaterLean/Routing/Table.lean#L92) | `TableError` |
-| `Routing.Table.instReprTableError.repr` | def | [StormwaterLean/Routing/Table.lean:94](../../StormwaterLean/Routing/Table.lean#L94) | `TableError`, `casesOn`, `decreasing`, `lengthMismatch`, `notIncreasing`, `tooFewRows` |
 | `Routing.Table.instReprTableError` | def | [StormwaterLean/Routing/Table.lean:94](../../StormwaterLean/Routing/Table.lean#L94) | `TableError`, `repr` |
-| `Routing.Table.instDecidableEqTableError` | def | [StormwaterLean/Routing/Table.lean:94](../../StormwaterLean/Routing/Table.lean#L94) | `TableError`, `decEq` |
 | `Routing.Table.instDecidableEqTableError.decEq` | def | [StormwaterLean/Routing/Table.lean:94](../../StormwaterLean/Routing/Table.lean#L94) | `TableError`, `casesOn`, `decreasing`, `noConfusion`, `lengthMismatch`, `noConfusion`, `notIncreasing`, `noConfusion`, `tooFewRows` |
+| `Routing.Table.instDecidableEqTableError` | def | [StormwaterLean/Routing/Table.lean:94](../../StormwaterLean/Routing/Table.lean#L94) | `TableError`, `decEq` |
+| `Routing.Table.instReprTableError.repr` | def | [StormwaterLean/Routing/Table.lean:94](../../StormwaterLean/Routing/Table.lean#L94) | `TableError`, `casesOn`, `decreasing`, `lengthMismatch`, `notIncreasing`, `tooFewRows` |
 | `Routing.Table.firstBreak` | def | [StormwaterLean/Routing/Table.lean:96](../../StormwaterLean/Routing/Table.lean#L96) | none |
 | `Routing.Table.validate` | def | [StormwaterLean/Routing/Table.lean:105](../../StormwaterLean/Routing/Table.lean#L105) | `TableError`, `decreasing`, `lengthMismatch`, `notIncreasing`, `tooFewRows`, `firstBreak` |
 | `Routing.Table.StrictX` | def | [StormwaterLean/Routing/Table.lean:118](../../StormwaterLean/Routing/Table.lean#L118) | none |

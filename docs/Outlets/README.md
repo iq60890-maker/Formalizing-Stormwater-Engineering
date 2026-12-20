@@ -33,6 +33,7 @@ NEH 630 two-stage spillway table.
 | `Weir.lean` | 2 | Weir equation by integrating orifice strips; meaning of 3.33 and 3.1; contracted weir; velocity of approach; V-notch |
 | `Submergence.lean` | 3 | Villemonte submergence factor: bounds, monotonicity, the 10 % ratio |
 | `Stages.lean` | 4 | Weir or orifice control; the riser's single transition head; multi-stage outlets |
+| `Riser.lean` | 5 (Stage A) | The riser rating routing uses: no flow below the crest, a bound on its slope, dimensional consistency, the barrel cap (EFH eq. 3-12), and an executable form |
 | `Example.lean` | check | EFH gabion drop structure; NEH 630 Table 17-10 |
 
 No machine learning is used anywhere: every result is a proof checked by Lean. Validation
@@ -192,6 +193,60 @@ of its weir and orifice capacities, and the conduit (orifice #2) caps what the s
 Figure: [outlets_riser_control.png](figures/outlets_riser_control.png) (an illustrative riser,
 not a published example).
 
+## Step 5: the riser rating used by routing (`Riser.lean`, Stage A)
+
+Step 4 proved the riser rule `Q = min(C_w L H^{3/2}, C_d a √(2gH))`. This step makes it the rating
+a routing solver can use, and records which parts are proven and which remain engineering
+assumptions.
+
+**Why the min rule is justified.** The crest and the riser throat are restrictions in series on
+one flow path. Each formula is the most that restriction can pass on its own at that level, so
+the actual flow cannot exceed either: `Q ≤ min`. The rule takes the more restrictive one as
+exact. NEH 630 Example 17-2 uses the same rule, and Step 4's `t1710_stage1` and `t1710_stage2`
+reproduce every printed total of Table 17-10 with it.
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `headAbove` (def) | `H = max(h − crest, 0)` | Head above the crest, never negative |
+| `headAbove_nonneg`, `headAbove_of_le`, `headAbove_of_ge`, `headAbove_monotone`, `headAbove_continuous`, `abs_headAbove_sub_le` | | The clamp behaves as expected and never magnifies a level change |
+| `riserQ` (def) | `min(weir, orifice)` under `H = max(h − crest, 0)` | The riser rating at any water level |
+| `riserQ_of_le` | `h ≤ crest ⇒ Q = 0` | **No flow at or below the crest**, stated explicitly rather than left to Mathlib's conventions (Mathlib gives `√(−1) = 0`; a computer gives NaN) |
+| `riserQ_nonneg`, `riserQ_monotone`, `riserQ_continuous` | `Q ≥ 0`, rises with `h`, no jumps, at every level | The properties the routing step needs (gap 3) |
+| `transitionHead_pos`, `orifice_const_eq` | `h* > 0`; `C_d a √(2g) = C_w L h*` | |
+| `weirQ_eq_sqrt`, `orificeQ_eq_sqrt` | `H^{3/2} = H√H`; `√(2gh) = √(2g)√h` | |
+| `control_eq_weir` | `0 ≤ h ≤ h* ⇒` the weir governs | Including at zero head |
+| `weirQ_sub_le` | on `[0, h*]` the weir rises at most `(3/2) C_w L √h*` per foot | |
+| `orificeQ_sub_le` | above `h*` the orifice rises at most `(1/2) C_w L √h*` per foot | |
+| `control_riser_sub_le` | the governing flow rises at most `(3/2) C_w L √h*` per foot | |
+| `riserQ_lipschitz` | `|Q(h) − Q(h′)| ≤ (3/2) C_w L √h* · |h − h′|` | **A level error δ gives an outflow error of at most `(3/2) C_w L √h* δ`.** An orifice alone has infinite slope at the crest; under the min rule the weir governs there, so the bound is finite. The solver's error bounds use this constant (gap 2) |
+| `orificeQ_units`, `weirQ_units`, `pipeQ_units` | lengths × λ, time × τ ⇒ discharge × λ³/τ | **Dimensionally consistent**, provided `C_d` and `K_m` are unitless, `K_p` is per unit length, and `C_w` is length^½ per time |
+| `weirCoeff_units` | `(2/3) C_d √(2g)` scales by `√λ/τ` | Why `C_w` carries units |
+| `weirCoeff_333_SI` | `3.33 ft^½/s` is between 1.838 and 1.839 `m^½/s` | 3.33 is a US-unit number |
+| `pipeQ` (def) | `Q = a √(2gH / (1 + K_m + K_p L))` | Full pipe flow, EFH eq. 3-12 (p. 650-3.20) |
+| `pipeQ_zero`, `pipeQ_nonneg`, `pipeQ_monotone`, `pipeQ_continuous` | | |
+| `efh_drop_inlet` | `62.5 < Q < 62.7` ft³/s | EFH drop-inlet spillway example (24-in barrel, 20 ft head), printed 63 |
+| `riserBarrelQ` (def) | `min(riser, pipe)` | **Barrel cap**: at high levels the barrel flowing full can control, as the conduit does in Table 17-10 |
+| `riserBarrelQ_of_le`, `riserBarrelQ_nonneg`, `riserBarrelQ_le`, `riserBarrelQ_monotone`, `riserBarrelQ_continuous` | | The capped rating keeps every property routing needs |
+| `SqrtOp` (class), `riserRate`, `pipeRate` (defs) | the same formulas for any number type with a square root | One source for the theory (`ℝ`) and for fast runs (`Float`) |
+| `riserRate_eq`, `pipeRate_eq` | the executable formulas equal `riserQ`, `pipeQ` over `ℝ` | The code that runs is the formula that is proven |
+
+**What is proven, numerical, and empirical.**
+
+- Proven (real numbers): everything in the table above.
+- Numerical (Float, measured in `tests/RiserFloat.lean`, not proven): for a 48-inch riser the
+  Float rating is exactly 0 below the crest (the unclamped orifice formula gives NaN there), never
+  negative and never falls at 110,001 levels, the two capacities agree to 10⁻¹² at `h*`, the slope
+  bound holds between all neighbouring levels, and the EFH example gives 62.6 ft³/s. A NaN level
+  gives NaN, which the routing step must reject (gap 3).
+- Empirical, and stated as assumptions: the sharp switch at `h*` (real risers have a transition
+  band where flow is below both formulas, so the min rule overestimates there); a free outfall
+  (no tailwater); constant `C_w`, `C_d`, `K_m`, `K_p`; heads measured from the crest, which fits a
+  horizontal opening at the riser top (a vertical side orifice needs the head to its centroid and
+  acts as a weir until submerged). The slope bound does not cover the barrel term: full pipe flow
+  has the same `√H` behaviour as an orifice near zero barrel head.
+
+Figure: [outlets_riser_slope.png](figures/outlets_riser_slope.png).
+
 ## Check: published examples (`Example.lean`)
 
 | Theorem | Statement | Plain English |
@@ -219,4 +274,4 @@ Figure: [outlets_table1710.png](figures/outlets_table1710.png).
 
 The network (Mermaid diagram and table) is in [network.md](network.md); one picture per step:
 `network_Orifice.png`, `network_Weir.png`, `network_Submergence.png`, `network_Stages.png`,
-`network_Example.png`.
+`network_Riser.png`, `network_Example.png`.

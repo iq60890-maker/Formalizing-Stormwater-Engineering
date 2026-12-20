@@ -25,6 +25,7 @@ import StormwaterLean.Outlets.Orifice
 import StormwaterLean.Outlets.Weir
 import StormwaterLean.Outlets.Submergence
 import StormwaterLean.Outlets.Stages
+import StormwaterLean.Outlets.Riser
 import StormwaterLean.Outlets.Example
 import StormwaterLean.Routing.Continuity
 import StormwaterLean.Routing.LevelPool

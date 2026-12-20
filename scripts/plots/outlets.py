@@ -184,6 +184,38 @@ def fig_table1710(out):
     save(fig, out, "outlets_table1710")
 
 
+def fig_riser_slope(out):
+    """Black and white: slope of the riser rating vs level, with the Lipschitz bound."""
+    Cw, L, Cd, a = 3.1, 4 * math.pi, 0.6, 4 * math.pi  # 48-inch riser
+    hs = transitionHead(Cw, L, Cd, a, G)
+    K = 1.5 * Cw * L * math.sqrt(hs)
+    h = np.linspace(-0.5, 4.0, 2000)
+    H = np.maximum(h, 0.0)
+    weir_slope = 1.5 * Cw * L * np.sqrt(H)
+    with np.errstate(divide="ignore"):
+        orif_slope = np.where(H > 0, Cd * a * math.sqrt(2 * G) / (2 * np.sqrt(np.where(H > 0, H, 1))), np.inf)
+    riser_slope = np.where(H <= hs, weir_slope, orif_slope)
+    riser_slope = np.where(h <= 0, 0.0, riser_slope)
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    ax.plot(h[h > 0], orif_slope[h > 0], color="black", lw=1.2, ls=":",
+            label="orifice alone: slope → ∞ at the crest")
+    ax.plot(h, riser_slope, color="black", lw=1.8, label="riser rating min(weir, orifice)")
+    ax.axhline(K, color="black", lw=1, ls="--", label=f"bound (3/2)·C_w·L·√h* = {K:.1f} ft²/s")
+    ax.axvline(hs, color="black", lw=0.6, ls="-.")
+    ax.annotate(f"h* = {hs:.2f} ft\nweir → orifice", xy=(hs, 45), xytext=(hs + 0.1, 45), fontsize=8.5)
+    ax.annotate("no flow\nbelow\nthe crest", xy=(-0.25, 0), xytext=(-0.46, 6), fontsize=8.5)
+    ax.set_xlim(-0.5, 4.0)
+    ax.set_ylim(0, 160)
+    ax.set_xlabel("water level above the crest (ft)")
+    ax.set_ylabel("dQ/dh: change in outflow per foot of level (ft²/s)")
+    ax.set_title("Riser rating: its slope never exceeds (3/2)·C_w·L·√h*")
+    ax.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="black")
+    caption(ax, "48-inch riser: C_w = 3.1, L = 12.57 ft, C_d = 0.6, a = 12.57 ft². A level error δ "
+            "gives an outflow error of at most 72.8·δ ft³/s.\nLean: riserQ_lipschitz, "
+            "control_riser_sub_le, weirQ_sub_le, orificeQ_sub_le, riserQ_of_le (Outlets/Riser.lean).")
+    save(fig, out, "outlets_riser_slope")
+
+
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/Outlets/figures")
     fig_riser(out)
@@ -191,6 +223,7 @@ def main():
     fig_villemonte(out)
     fig_vnotch(out)
     fig_table1710(out)
+    fig_riser_slope(out)
 
 
 if __name__ == "__main__":
