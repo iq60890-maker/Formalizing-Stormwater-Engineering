@@ -14,9 +14,11 @@ proved over the real numbers, and run over exact fractions against a published e
 | `RunoffTable.lean` | 1 | Runoff in each time step from a cumulative rainfall table, by composite CN and by separate subareas; NEH 630 Example 16-1, Table 16-3 reproduced |
 | `Guard.lean` | 2 | The storm-depth guard `P ≤ 10/(1 + λ)`: `ok` guarantees the composite CN never gives more runoff than separate subareas at any time step, for any CN mix; `exceeds` means some CN mix reverses this |
 | `UnitHydro.lean` | 3 | The unit hydrograph at the routing time step, read from the NRCS dimensionless unit hydrograph (Table 16-2) by straight lines between its rows; NEH 630 Example 16-1, Table 16-4(a) reproduced |
+| `Route.lean` | 4 | The whole chain in one run: step runoffs convolved with the unit hydrograph and routed through the pond with Stage A's solver; flows never negative, mass balance from rain to outlet, peak outflow ≤ peak inflow under a checkable time-step condition; NEH 630 Example 16-1 Table 16-4(d), Examples 17-1 and 17-2, and an end-to-end run |
 
 Source: USDA-NRCS, National Engineering Handbook Part 630, Chapter 16, Hydrographs (March 2007),
-Example 16-1, Tables 16-2, 16-3 and 16-4; Chapter 10 for the runoff equation.
+Example 16-1, Tables 16-2, 16-3 and 16-4; Chapter 10 for the runoff equation; Chapter 17, Flood
+Routing (Amend. 69, April 2014), eq. 17-2, eq. 17-3, Examples 17-1 and 17-2.
 
 No machine learning is used anywhere: every result is a proof checked by Lean.
 
@@ -223,3 +225,74 @@ peak and 0.06 % of the volume.
 Limits stated honestly: this step builds the unit hydrograph for **one inch** of runoff; it is
 scaled by each time step's runoff in Step 4. It uses the standard curve (PRF 484); other peak
 rate factors need their own dimensionless table.
+
+## Step 4: rain to outlet in one run (`Route.lean`)
+
+Step 4 joins everything. The step runoffs `p₀, p₁, …` (Step 1) and the unit hydrograph ordinates
+`u₀, u₁, …` (Step 3) give the flood hydrograph by the handbook's "strip of paper" sum (NEH Example
+16-1, Step 9):
+
+  `I(n) = Σ_{k ≤ n} p(k) · u(n − k)`,
+
+and `I` is the inflow to the pond, routed with Stage A's level-form solver:
+
+  `V(h₂)/Δt + Q(h₂)/2 = (I₁ + I₂)/2 + V(h₁)/Δt − Q(h₁)/2`   (eq. 17-3).
+
+`runChain` does the whole run from a rainfall table, a watershed (land covers, λ, area, Tc, PRF), a
+dimensionless unit hydrograph table and a pond, in exact fractions. It returns every intermediate
+list (guard, step runoffs, unit hydrograph, every pond step with its residual), or the first stage
+that refused and why: a bad rainfall table, bad unit hydrograph input, or a pond step with no
+solution (water above the data, or a time step so long on the recession that the outflow would have
+to be negative). It never returns a made-up number. The routing time step is the unit duration
+`ΔD`, and pond storage is in ft³/s·h (1 acre-ft = 12.1 ft³/s·h).
+
+### Symbols added in Step 4
+
+| Symbol | Meaning | Lean name |
+|---|---|---|
+| `p(k)` | runoff in step `k` (in), either method | `excessOf`, `r.excess` |
+| `u(j)` | unit hydrograph ordinate at `jΔt` (ft³/s per inch) | `r.uh` |
+| `I(n)` | flood hydrograph = pond inflow at `nΔt` (ft³/s) | `convAt p u n`, `r.inflow n` |
+| `h(n)`, `V(h)`, `Q(h)` | pond level (ft), storage (ft³/s·h), outflow (ft³/s) | `r.level`, `pond.V`, `pond.Q` |
+| `ψ(h) = V/Δt + Q/2`, `φ(h) = V/Δt − Q/2` | the two sides of eq. 17-3 (Stage A) | `psi`, `phi` |
+| `ρ(n)` | residual the solver reports for step `n`: how far its level can miss eq. 17-3, in ft³/s | `resids r.steps n` |
+| `D` | runoff depth of the whole storm (in) | `runoffDepth` |
+
+### What is proved
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `convAt` (def), `convAt_real`, `convAt_cast` | the strip-of-paper sum, from two lists; equal to Module 3's `conv`; fractions give exactly the real values | The chain's flood hydrograph is Module 3's convolution, so all of Module 3's theorems apply to it |
+| `runChain` (def), `runChain_ok` | a successful run is: rainfall table passed, runoff from Step 1, unit hydrograph from Step 3, route from Stage A | What a run that returns numbers means |
+| `convAt_nonneg`, `excessOf_nonneg` | `p ≥ 0`, `u ≥ 0` ⇒ `I ≥ 0` | No negative runoff and no negative flood flow |
+| `chain_flows_nonneg` | every inflow ordinate `≥ 0`, and every computed outflow `≥ 0` | **Flows are never negative, from rain to outlet**, for any valid CN mix and any pond whose rating is `≥ 0` |
+| `trapezoid_sum`, `inflow_volume` | the pond's inflow volume `Σ Δt (I₁+I₂)/2 = (Σ p) · Δt Σ u` once the flood hydrograph has ended | **The water the pond receives is the runoff depth times the unit hydrograph volume**, exactly |
+| `sum_excessOf`, `runoffDepth` (def) | `Σ p = Q(P)` (composite CN) or `Σ wₖ Q(P, CNₖ)` (subareas), for a table starting at 0 | The step runoffs add up to the storm's runoff from Module 1 |
+| `route_mass_balance`, **`rain_to_outlet`** | `|D · Vu − outflow volume − (V(h_N) − V(h₀))| ≤ Δt Σ ρ(n)` | **Mass balance from rain to outlet**: every inch of runoff either leaves the pond or is still in it, up to an error bounded by numbers the run itself reports (here below 0.0011 ft³/s·h). `Vu = Δt Σ u` is the volume of the computed unit hydrograph for one inch |
+| `rain_to_outlet_one_inch` | if the unit hydrograph holds exactly one inch, `D · Vu = 645.33 · A · D` | The runoff volume in acre-inch terms. The NRCS table read at a time step holds slightly more or less than one inch (Example 16-1: 0.13 % more), so the theorem uses the actual unit hydrograph volume rather than pretending it is exact |
+| `step_peak`, `route_peak`, `chain_peak` | if `φ`, `ψ` and the rating never fall with level, outflow ≤ (inflow peak) + (largest residual), at every step | **Peak outflow never exceeds peak inflow** (to within the solver's residual, here below 0.0001 ft³/s) |
+| `isRoutingH_peak` | the same with an exact solve: outflow ≤ inflow peak | |
+| **`peak_needs_dt_limit`** | a pond with `V = h`, `Q = 10h`, `Δt = 1`: exact solution of eq. 17-3, inflow ≤ 1, outflow 10/9 | **The condition is needed.** If `φ` falls with level the scheme itself can return an outflow peak higher than the inflow peak. `φ` never falling means `Δt ≤ 2 ΔV/ΔQ` on every part of the pond tables: a stricter, slope form of the handbook's warning `Δt ≤ 2S/O` (p. 17-11) |
+| `tab_lin`, `psi_tab`, `phi_tab` | on one elevation column, `ψ` and `φ` of a table pond are themselves tables | Lets the condition be checked at the table rows only |
+| `pondCheck` (def), **`pondCheck_sound`** | checking the rows ⇒ `ψ`, `φ`, `Q` never fall and `Q ≥ 0` at **every** level in `[lo, hi]` | **A checkable time-step and table condition**: run it before routing, and the mass balance and peak theorems apply to the run |
+
+### Checks (exact fractions, every number checked by Lean's kernel)
+
+| Theorem | Result |
+|---|---|
+| `ex161_flood` | NEH Example 16-1, Table 16-4(d): the chain's flood hydrograph (exact step runoffs, computed unit hydrograph) is within **7.13 ft³/s** of all 46 printed ordinates (largest at 5.7 h). Peak **2,351.8** ft³/s at 6.3 h; printed **2,356** at 6.3 h (0.18 % lower). The differences come from the inputs: the handbook uses rounded runoff (with the 2.54 misprint, Step 1) and a unit hydrograph read off a smooth curve (Step 3). With the printed inputs, the same convolution is within 1 ft³/s (Module 3) |
+| `ex171_chain_solver` | NEH Example 17-1 through the chain's solver (outflow used as the "level"): pond check passes, all 19 outflows within **0.85 ft³/s** of Table 17-7, peak 3,826.2 ft³/s at 3.0 h (printed 3,827) |
+| `ex172_pondCheck` | Example 17-2's reservoir passes the pond check at both handbook time steps (0.5 and 0.1 day), so the peak and mass balance theorems cover Stage A's Example 17-2 run (within 0.51 ft³/s of Table 17-12) |
+| `e2e_pondCheck`, **`e2e_check`**, `e2e_peak` | **End to end**: Example 16-1's storm (5.00 in, CN 85) through Example 17-2's reservoir at `Δt = 0.3` h. Guard `ok` (5.00 ≤ 8.33 in). Inflow never negative, peak 2,351.8 ft³/s at 6.3 h. Outflow never negative, peak **140.5 ft³/s at 9.6 h**, water at 586.5 ft. Inflow volume 10,011.00 ft³/s·h = outflow 1,232.40 + still stored 8,778.60, closing to within 0.0011 ft³/s·h. `e2e_peak` derives "outflow ≤ inflow peak" for this run from the theorem, not by inspection |
+
+Limits stated honestly:
+* No handbook example routes a rainfall-generated hydrograph through a pond, so the end-to-end run
+  has no printed answer. It pairs two published examples; the reservoir is large for this
+  watershed (outflow peak 6 % of inflow peak), so it tests the chain and its guarantees, not a
+  design.
+* The halves are benchmarked separately (Example 16-1 for rain to hydrograph; Examples 17-1 and
+  17-2 for routing), and the end-to-end run is checked against the proved properties.
+* The routing step equals the unit duration `ΔD`, the rainfall is a table, and the unit hydrograph
+  is not rescaled to hold exactly one inch (the mass balance uses its true volume).
+* Everything here is exact arithmetic. Running the same code in computer (Float) arithmetic, with
+  a check that rounding stays inside a proved bound, is Step 5.
