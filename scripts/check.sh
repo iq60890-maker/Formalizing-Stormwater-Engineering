@@ -31,7 +31,7 @@ echo "== 5. figures"
 for f in scripts/plots/*.py; do
   case "$(basename "$f")" in style.py) continue;; esac
   topic=$(basename "$f" .py)
-  case "$topic" in nrcs) dir=NRCS;; tc) dir=TimeOfConcentration;; uh) dir=UnitHydrograph;; storage) dir=StageStorage;; outlets) dir=Outlets;; routing) dir=Routing;; *) dir=$topic;; esac
+  case "$topic" in nrcs) dir=NRCS;; tc) dir=TimeOfConcentration;; uh) dir=UnitHydrograph;; storage) dir=StageStorage;; outlets) dir=Outlets;; routing) dir=Routing;; chain) dir=Chain;; *) dir=$topic;; esac
   python3 "$f" "docs/$dir/figures"
 done
 echo "All checks passed."

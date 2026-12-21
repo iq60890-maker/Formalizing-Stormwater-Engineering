@@ -16,12 +16,154 @@ proved over the real numbers, and run over exact fractions against a published e
 | `UnitHydro.lean` | 3 | The unit hydrograph at the routing time step, read from the NRCS dimensionless unit hydrograph (Table 16-2) by straight lines between its rows; NEH 630 Example 16-1, Table 16-4(a) reproduced |
 | `Route.lean` | 4 | The whole chain in one run: step runoffs convolved with the unit hydrograph and routed through the pond with Stage A's solver; flows never negative, mass balance from rain to outlet, peak outflow ≤ peak inflow under a checkable time-step condition; NEH 630 Example 16-1 Table 16-4(d), Examples 17-1 and 17-2, and an end-to-end run |
 | `FloatRun.lean`, `FloatModel.lean` | 5 | The same chain run in computer (Float) arithmetic; proved bounds on what rounding can do at every stage (runoff, unit hydrograph, flood hydrograph, pond), and a check that every measured Float error lies inside them (`tests/ChainFloatCheck.lean`) |
+| (docs) | 6 | This overview: why the chain is useful, the whole-chain pictures, every benchmark in one table, the assumptions each guarantee needs, and the limits |
 
 Source: USDA-NRCS, National Engineering Handbook Part 630, Chapter 16, Hydrographs (March 2007),
 Example 16-1, Tables 16-2, 16-3 and 16-4; Chapter 10 for the runoff equation; Chapter 17, Flood
 Routing (Amend. 69, April 2014), eq. 17-2, eq. 17-3, Examples 17-1 and 17-2.
 
 No machine learning is used anywhere: every result is a proof checked by Lean.
+
+## Stage B in one page
+
+### What the chain does
+
+One run takes a storm (a cumulative rainfall table), a watershed (land covers with their curve
+numbers, area, time of concentration) and a pond (storage and outflow against water level), and
+returns the pond's inflow and outflow hydrographs, the water level at every time step, the peak
+outflow and peak level, and a flag saying whether the storm is inside the composite-CN bound
+`P ≤ 10/(1 + λ)`. It is the TR-55/TR-20 calculation a designer does for a detention pond, done the
+NEH 630 way: runoff from the curve number equation applied to the cumulative rainfall, the NRCS
+unit hydrograph, the "strip of paper" convolution, and storage-indication routing (eq. 17-3).
+If any input is unusable the run stops and names the first stage that refused and why; it never
+returns a made-up number.
+
+![What one run computes](figures/chain_flowchart.png)
+
+### Why this is useful (in plain words)
+
+* **Design software is trusted because it is tested on examples. This chain also comes with
+  proofs that hold for every input**, not only for the examples tried: flows are never negative
+  anywhere from rain to outlet; every inch of runoff either leaves the pond or is still in it;
+  and the pond never makes the peak bigger than the inflow peak, provided a time-step condition
+  holds that the software checks before it routes. A reviewer does not have to trust the code for
+  these; Lean has checked them.
+* **The proofs found things the examples alone did not.** The peak result needs the condition
+  `Δt ≤ 2ΔV/ΔQ` on every segment of the pond tables, and Lean has a counterexample showing that
+  without it the method itself (not a bug) can return an outflow peak above the inflow peak. The
+  condition is a stricter, slope form of the handbook's warning `Δt ≤ 2S/O` (p. 17-11). Rebuilding NEH 630
+  Table 16-3 exactly from its rainfall column showed that the printed 2.54 in at 4.8 h should be
+  2.53 in.
+* **It tells the designer which way the composite-CN shortcut errs.** Below `10/(1 + λ)` inches
+  (8.33 in at λ = 0.2) one area-weighted CN can never give more runoff volume than working out each
+  land cover separately, whatever the mix; above it, some mix reverses. The guard reports this on
+  every storm.
+* **Computer rounding cannot change the answer in any way that matters.** The same code runs in
+  the computer's double-precision numbers, and the effect of rounding at every stage is bounded by
+  a proved formula. On the end-to-end run the measured rounding effect on outflow is 4 × 10⁻¹⁵ cfs.
+* **It is the base for the paper and the website.** Each guarantee is one statement, explained
+  below and drawn in the pictures, and each number in the benchmarks can be re-run.
+
+What it does **not** do: make the NRCS method more accurate. The proofs show the software computes
+the published method correctly and behaves sensibly for every input; whether the method predicts
+a real flood (λ = 0.2, the unit hydrograph shape, the curve numbers themselves) is a separate,
+empirical question that no proof answers.
+
+### Pictures of the whole chain (one picture each, black and white)
+
+| Picture | What it shows |
+|---|---|
+| [`chain_flowchart.png`](figures/chain_flowchart.png) | What one run computes, input to output, with the formula at each step and the checks that can stop the run |
+| [`chain_network_guarantees.png`](figures/chain_network_guarantees.png) | The proved properties of the whole chain and how they build on each other: flows never negative, mass balance rain to outlet, peak outflow ≤ peak inflow, the guard |
+| [`chain_network_reuse.png`](figures/chain_network_reuse.png) | Which results of Module 1 (curve number), Module 3 (unit hydrograph) and Module 6 / Stage A (tables and pond routing) the chain is built on. The chain's formulas are those modules' formulas, proved equal, not copies |
+| [`chain_network_rounding.png`](figures/chain_network_rounding.png) | What rounding can do at each stage, and how the bounds pass from runoff to unit hydrograph to flood hydrograph to pond |
+| [`chain_network_benchmarks.png`](figures/chain_network_benchmarks.png) | Each published example, the result, and the formula or theorem it checks |
+| [`chain_network_assumptions.png`](figures/chain_network_assumptions.png) | Which assumption each guarantee needs, and which check supplies it |
+
+In the four networks an arrow A → B means that the Lean proof of B uses A; the arrows are read
+from the compiled code (`build/decls.json`), not drawn by hand. The assumptions picture is read
+from the theorem statements. Boxes show formulas, not Lean names. All six are redrawn by
+`scripts/check.sh` (`scripts/plots/chain.py`). The full generated network, with every declaration
+and Lean name, is [`network.md`](network.md).
+
+![Guarantees of the whole chain](figures/chain_network_guarantees.png)
+
+### Benchmarks (all of Stage B in one table)
+
+Exact fractions, every number checked by Lean's kernel, unless the row says Float.
+
+| Link | Published example | Result |
+|---|---|---|
+| Runoff per time step | NEH 630 Ex 16-1, Table 16-3 (CN 85, 5.00 in, 21 rows) | 20 of 21 accumulated-runoff rows match to 0.01 in; at 4.8 h the exact value is 2.5294 in, printed 2.54. Step runoffs add up to `Q(5.00) = 3.3681` in (printed 3.37) |
+| Guard | Ex 16-1; Heavenly Acres (TR-55 Ex 2-2) at the 100- and 1000-yr depths | 5.00 in and 7.49 in: `ok`, and composite ≤ subareas at every row. 9.62 in: `exceeds`, and the order really reverses in rows 18–20 (composite 6.5593 in vs subareas 6.5420 in at the end) |
+| Unit hydrograph | Ex 16-1, Table 16-4(a) (27 ordinates) | Within 4.9 ft³/s (0.34 % of peak) from `A`, `Tc` and `ΔD` alone; volume 0.13 % above one inch (the table itself holds 1.33595 instead of 4/3) |
+| Flood hydrograph | Ex 16-1, Table 16-4(d) (46 ordinates) | Within 7.13 ft³/s; peak 2,351.8 ft³/s against 2,356 printed, both at 6.3 h |
+| Pond routing | NEH 630 Ex 17-1 (Table 17-7) and Ex 17-2 (Table 17-12) | Ex 17-1 through the chain's solver: 19 outflows within 0.85 ft³/s. Ex 17-2 (Stage A): within 0.51 ft³/s, and the reservoir passes the pond check |
+| Rain to outlet | Ex 16-1 storm through Ex 17-2 reservoir, Δt = 0.3 h | No printed answer exists. Checked against the theorems: outflow never negative; peak 140.5 ft³/s at 9.6 h, below the inflow peak as `chain_peak` requires; 10,011.00 ft³/s·h in = 1,232.40 out + 8,778.60 stored, closing within 0.0011 ft³/s·h |
+| Float (computer numbers) | All of the above runs | Every measured Float error inside its proved bound; end to end: outflow 4.3 × 10⁻¹⁵ ft³/s measured, bound 1.4 × 10⁻² ft³/s (of which rounding 2.9 × 10⁻⁸; the rest is the bisection's own tolerance) |
+
+![Benchmarks](figures/chain_network_benchmarks.png)
+
+### Assumptions
+
+Every guarantee is a statement "if these hold, then …". These are the "if"s, in one place.
+
+| Assumption | Needed by | Supplied by |
+|---|---|---|
+| The rainfall table never falls and starts at 0 (or before any runoff) | step runoffs ≥ 0, they add up to the storm runoff, the guard result, mass balance | the rainfall table check; a run with a bad table stops |
+| A valid CN mix: area fractions ≥ 0 adding to 1, every CN in (0, 100] | runoff ≥ 0, the guard result, mass balance | the user's input (`ValidMix`) |
+| `λ ≥ 0`; the guard result also needs `λ < 1` | the guard result, mass balance | the user's input |
+| The storm depth `P ≤ 10/(1 + λ)` | composite ≤ subareas (volume) | the guard, which checks it exactly |
+| The dimensionless table: times rising from (0, 0), ratios in [0, 1]; `A ≥ 0`, `PRF ≥ 0` | unit hydrograph in `[0, qp]`, flows ≥ 0, mass balance | the check of NEH Table 16-2 (51 rows); a run with a bad table stops |
+| `ψ = V/Δt + Q/2` never falls with level | the pond step has a solution, flows ≥ 0, mass balance | the pond check (table ponds); Stage A's theorem for a pond built from Module 4 storage and a Module 5 riser |
+| `φ = V/Δt − Q/2` never falls, that is `Δt ≤ 2ΔV/ΔQ` on every table segment | peak outflow ≤ peak inflow | the pond check |
+| Outflow `Q(h) ≥ 0` and never falling | flows ≥ 0; peak; rounding bound | the pond check |
+| The route runs until the flood hydrograph has ended (`#rain − 1 + nUH ≤ N + 1`) | mass balance as stated | the user's choice of `N` |
+| The rounding model `fl(x) = x(1 + δ)`, `|δ| ≤ 2⁻⁵³` (IEEE double, no overflow) | the rounding bounds | **not proved**: an assumption about the hardware; the Float test runs agree with it |
+
+Model assumptions that come with the NRCS method itself and are not proved here: the curve number
+runoff equation (Module 1 derives it from its proportionality hypothesis; λ = 0.2 is an empirical
+fit), a linear watershed (unit hydrograph and superposition), the NRCS dimensionless curve with
+PRF 484, and a level pool (storage and outflow depend on the water level only).
+
+![Assumptions](figures/chain_network_assumptions.png)
+
+### Limits stated honestly
+
+* **The guard is about runoff volume, not peak flow.** It compares cumulative runoff depths. An
+  order between two running totals does not carry over to the peaks after convolution with a unit
+  hydrograph, so the chain routes both runoff columns (composite and subareas) and reports both
+  peaks rather than claiming an order between them.
+* **`exceeds` means some CN mix reverses the order, not this one.** For a given mix the reversal
+  starts at its own crossover depth, which can be higher (Heavenly Acres: 8.72 in). A
+  mix-specific check is possible (Module 1's `composite_CN_le_of_cond`) and is not wired in.
+* **No NEH example chains rain to a pond.** The end-to-end run has no printed answer. It pairs two
+  published examples and is checked against the proved properties; the reservoir is large for
+  this watershed (outflow peak 6 % of inflow peak), so it tests the chain, not a design.
+* **The halves are benchmarked separately** (Ex 16-1 for rain to hydrograph, Ex 17-1 and 17-2 for
+  routing). The benchmarks reproduce handbook arithmetic; none compares with measured flows.
+* **Mass balance and the peak hold up to residuals the run itself reports** (the bisection's
+  stopping tolerance). They are small here (below 0.0011 ft³/s·h and 0.0001 ft³/s) and shrink with
+  more halvings, but they are not zero.
+* **The peak theorem needs the time-step condition**, and the counterexample shows the condition
+  cannot be dropped.
+* **Scope.** One watershed, one pond. The routing step equals the unit duration `ΔD`; rainfall is a
+  table; `Tc` is an input (Module 2 computes it but is not chained); only the standard PRF 484
+  curve is checked (others need their own table, e.g. Delmarva); the unit hydrograph is not
+  rescaled to hold exactly one inch (the mass balance uses its true volume). Not included: channel
+  routing between subareas (Module 6's Muskingum–Cunge is not chained), baseflow, tailwater, and
+  exfiltration outlets.
+* **Rounding.** The rounding model is assumed, not proved, and the Float tests are measurements.
+
+### What is new and what is not
+
+Known, and reproduced here: the NEH 630 procedure itself, Examples 16-1, 17-1 and 17-2, and
+Module 1's runoff equation. From earlier modules of this project: the composite-CN storm bound
+`P ≤ 10/(1 + λ)` (Module 1, Step 7b; preliminary literature search found no prior statement) and
+Stage A's verified pond solver. New in Stage B: joining them into one run with proved guarantees
+from rain to outlet, the exact guard, the time-step condition for the peak with its
+counterexample, and the proved rounding bounds for the whole chain. We have not searched the
+literature for the time-step condition or the 2.54 misprint; treat both as unchecked for novelty.
 
 ## Symbols
 
@@ -128,7 +270,7 @@ of Module 1's theorem. The guard runs over exact fractions, real numbers and flo
 | `le_getLastD_of_chain`, `head_le_of_chain` | in a rising table every row lies between the first and the last | Every intermediate rainfall depth is at most the storm total |
 | `rows_mem_of_checkRain` | a checked table has `0 ≤ Pᵢ ≤ P` at every row | So if the storm total passes the guard, every row does |
 | `sum_take_diffs` | the first `i` step changes add up to row `i` minus row `0` | Running totals of the step runoffs are the cumulative runoff |
-| `ValidMix` (def) | area fractions `≥ 0` adding to 1, every CN in `(0, 100]` | What a real watershed's CN mix looks like |
+| `ValidMix` (def; parts `w_nonneg`, `w_sum`, `cn_mem`) | area fractions `≥ 0` adding to 1, every CN in `(0, 100]` | What a real watershed's CN mix looks like |
 | `compositeCN_mem` | a valid mix has `0 < CN_c ≤ 100` | The area-weighted CN is itself a valid curve number |
 | `composite_le_qSub` | `0 ≤ P ≤ 10/(1 + λ)` ⇒ `Q(P, CN_c) ≤ Σ wₖ Q(P, CNₖ)` | Module 1's result, restated for a list of subareas as the software stores them |
 | `guard_ok_cum` | `ok` ⇒ at every row `i`, `Q(Pᵢ, CN_c) ≤ Σ wₖ Q(Pᵢ, CNₖ)`, for every valid mix | **If the guard says ok, the composite CN cannot give more cumulative runoff than separate subareas at any time during the storm, whatever the land covers** |
@@ -364,3 +506,52 @@ Limits stated honestly:
 * The test file checks the bounds by running them; it is a measurement, like Stage A's
   `tests/FloatModelCheck.lean`. The theorems are proved; that the Float run meets the
   theorems' other hypotheses (bisection bracket, pond check) is checked on the run's numbers.
+
+## Everything else in the code (helpers and example data)
+
+The tables above explain every theorem a hydrologist needs. For completeness, these are the
+remaining declarations in `StormwaterLean/Chain/`: bookkeeping that the proofs use, the records
+a run passes around, and the example data.
+
+### Records and options of a run (`Route.lean`)
+
+| Name | What it is |
+|---|---|
+| `Method` | Which runoff to route: `composite` (one area-weighted CN) or `subarea` (each land cover separately, area-weighted) |
+| `Watershed` | The watershed input: land covers `(wₖ, CNₖ)`, `λ`, area `A` (mi²), `Tc` (h), `PRF` |
+| `PondSpec` | The pond input: storage `V(h)` (ft³/s·h), outflow `Q(h)` (ft³/s), the levels the solver may search `[lo, hi]`, and the starting level `h₀` |
+| `ChainError` | Why a run stopped: the rainfall table was refused, the unit hydrograph input was refused, or pond step `k` had no solution (with Stage A's reason) |
+| `ChainResult` | Everything a successful run returns: the guard, the step runoffs, the unit hydrograph ordinates and every pond step with its residual |
+| `cumComposite`, `cumSubarea` (`RunoffTable.lean`) | Cumulative runoff `Q(Pᵢ)` at every row of the rainfall table, by either method (Table 16-3, column 3) |
+| `rainAt` (`RunoffTable.lean`) | The rainfall table read as a function of the row number, as Module 1's time-series results use it |
+| `psiNodes`, `phiNodes` | `ψ = V/Δt + Q/2` and `φ = V/Δt − Q/2` at the rows of a table pond, which the pond check tests |
+| `castRow` (`UnitHydro.lean`) | A table row of exact fractions read as real numbers |
+| `npowF` (`FloatRun.lean`) | `x²` on the computer as `x · x` (one rounding), so the runoff equation runs on Float |
+
+### Helper lemmas (used inside proofs)
+
+| Name | Statement in words |
+|---|---|
+| `sum_map_range`, `convAt_eq_sum` | A sum over a list of the first `m` whole numbers is the usual `Σ`; so the chain's flood-hydrograph ordinate is the familiar `Σₖ p(k) u(n − k)` |
+| `getD_nonneg` | A list of non-negative numbers, read past its end, gives 0; so every reading is `≥ 0` |
+| `getD_eq_zero_of_ge` | A list read past its end gives 0 (the flood hydrograph ends) |
+| `sum_range_getD`, `sum_range_getD_cast` | Adding the entries of a list one by one gives the list's sum, also after turning fractions into real numbers |
+| `uhVal_zero` | A dimensionless table that starts at `(0, 0)` gives a unit hydrograph that starts at 0 flow |
+| `uhVal_of_lookup`, `uhVal_of_lookup_error` | A successful table reading `r` gives the ordinate `qp · r`; a failed reading gives 0 |
+| `lerp_lin` | A straight-line reading of a combined column `c·y + d·z` is `c` times the reading of `y` plus `d` times the reading of `z`; this is why `ψ` and `φ` of a table pond are themselves tables |
+| `seg_isSome_of_le` | A table that can be read at level `hi` can be read at every level below it |
+| `tab_monotoneOn` | A validated table whose values never fall gives a reading that never falls, at every level up to the last readable one (used by the pond check) |
+| `abs_list_sum_le` (`FloatModel.lean`) | The size of a sum is at most the sum of the sizes |
+| `rq`, `qOf_eq_rq`, `rq_nonneg`, `rq_le` (`FloatModel.lean`) | The runoff equation written in the excess `x = P − λS`: `Q = x²/(x + S)` for `x > 0`, else 0; it is the chain's `Q`; it is `≥ 0`; and it never exceeds the excess `x` |
+
+### Example data (exact fractions, from the handbooks)
+
+| Name | What it holds |
+|---|---|
+| `ex161P`, `ex161Areas`, `ex161Q`, `ex161dQ` | NEH 630 Ex 16-1: the rainfall column (21 rows, 0.3 h apart), the single land cover CN 85, and the printed accumulated and incremental runoff (Table 16-3) |
+| `round2` | Rounding to the nearest 0.01 in, halves up, as the handbook prints |
+| `ex161Tp`, `ex161qp`, `ex161WS` | Ex 16-1: `Tp = 1.53` h, `qp = 1,455.16` ft³/s per inch, and the watershed (4.6 mi², `Tc = 2.3` h, λ = 0.2, PRF 484) |
+| `ex161Exc` | Ex 16-1's exact step runoffs, as the chain computes them |
+| `ex171Vs`, `ex171LRun` | Ex 17-1's storage (Table 17-5, `Δt · S/Δt` with `Δt = 0.5` h) against outflow, and the run of the chain's solver on it, with the outflow itself used as the "level" |
+| `ex172Vh`, `e2ePond` | Ex 17-2's reservoir with storage converted from ft³/s-days to ft³/s·h (× 24), searched between 580 and 595 ft, empty at the start |
+| `e2eRun`, `e2eCheck` | The end-to-end run (Ex 16-1's storm through Ex 17-2's reservoir, 46 steps of 0.3 h, 30 halvings) and the list of things checked on its numbers |

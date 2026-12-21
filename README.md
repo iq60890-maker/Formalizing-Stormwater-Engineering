@@ -25,8 +25,10 @@ The accompanying paper, *Formalizing NRCS Stormwater Hydrology Standards in Lean
 representative Lean statements, the reproduced handbook examples and the composite curve number
 storm bound `P ≤ 10/(1+λ)` in (8.33 in for λ = 0.20).
 
-At a glance: 654 theorems in 32 Lean files over six modules; an axiom audit of all 810 exported
-declarations finds only `propext`, `Classical.choice` and `Quot.sound`.
+At a glance (paper release): 654 theorems in 32 Lean files over six modules. With the executable
+pond routing (Stage A) and the rain-to-pond chain (Stage B): 956 theorems in 46 Lean files; an
+axiom audit of all 1,445 exported declarations finds only `propext`, `Classical.choice` and
+`Quot.sound`.
 
 ## Modules
 
@@ -38,7 +40,7 @@ declarations finds only `propext`, `Classical.choice` and `Quot.sound`.
 | Stage–storage | `StormwaterLean/StageStorage` | Average end area, prismoidal and frustum methods: exactness, error formulas, 50 % bound, unique stage from storage; NEH 630 Table 17-1 and the NEH 650 excavated pond reproduced |
 | Weirs and orifices | `StormwaterLean/Outlets` | Orifice and weir equations derived from Bernoulli, contracted and V-notch weirs, Villemonte submergence, weir-to-orifice control and two-stage outlets; EFH gabion example and NEH 630 Table 17-10 reproduced |
 | Storage-indication and Muskingum–Cunge routing | `StormwaterLean/Routing` | Continuity and mass balance, unique storage-indication step, the handbook's negative-outflow rule, peak attenuation and the peak on the falling limb, Muskingum with its linear-reservoir and translation limits, Muskingum-Cunge celerity, X, Courant and grid Reynolds numbers; NEH 630 Examples 17-1, 17-2 and 17-4 reproduced |
-| Rain-to-pond chain (Stage B, in progress) | `StormwaterLean/Chain` | Step 1: runoff in each time step from a cumulative rainfall table, by composite CN and by separate subareas; increments never negative, add up to the storm runoff, equal Module 1's formula exactly; NEH 630 Table 16-3 reproduced from the rainfall column. Step 2: the storm-depth guard `P ≤ 10/(1 + λ)`, proved exact (ok ⇒ composite ≤ subareas at every step for every CN mix; exceeds ⇒ some mix reverses). Step 3: the unit hydrograph read from the NRCS dimensionless table (NEH 630 Table 16-2) at the routing time step; ordinates in `[0, qp]`, exactly `qp` at `Tp`, zero after `5 Tp`, change at most `1.9 qp/Tp` per hour; NEH 630 Table 16-4(a) reproduced within 4.9 ft³/s |
+| Rain-to-pond chain (Stage B) | `StormwaterLean/Chain` | One run from a rainfall table to pond outflow (NEH 630 Ch. 16 and 17): runoff per time step by composite CN or separate subareas, the exact storm-depth guard `P ≤ 10/(1 + λ)`, the NRCS unit hydrograph from Table 16-2, the convolution, and Stage A's pond solver. Proved for every input: flows never negative, mass balance from rain to outlet, peak outflow ≤ peak inflow under a checkable time-step condition (and a counterexample without it), and rounding bounds for the computer (Float) run. NEH 630 Tables 16-3, 16-4(a), 16-4(d), 17-7 and 17-12 reproduced; an end-to-end run checked against the theorems. Plain-English guide, benchmarks, assumptions and limits: [`docs/Chain/README.md`](docs/Chain/README.md) |
 
 ## Layout
 
