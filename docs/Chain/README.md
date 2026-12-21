@@ -17,6 +17,7 @@ proved over the real numbers, and run over exact fractions against a published e
 | `Route.lean` | 4 | The whole chain in one run: step runoffs convolved with the unit hydrograph and routed through the pond with Stage A's solver; flows never negative, mass balance from rain to outlet, peak outflow ≤ peak inflow under a checkable time-step condition; NEH 630 Example 16-1 Table 16-4(d), Examples 17-1 and 17-2, and an end-to-end run |
 | `FloatRun.lean`, `FloatModel.lean` | 5 | The same chain run in computer (Float) arithmetic; proved bounds on what rounding can do at every stage (runoff, unit hydrograph, flood hydrograph, pond), and a check that every measured Float error lies inside them (`tests/ChainFloatCheck.lean`) |
 | (docs) | 6 | This overview: why the chain is useful, the whole-chain pictures, every benchmark in one table, the assumptions each guarantee needs, and the limits |
+| (dashboard) | – | One page with the end-to-end run's inputs and results, drawn from the Lean Float run: [`docs/dashboard/`](../dashboard/README.md) |
 
 Source: USDA-NRCS, National Engineering Handbook Part 630, Chapter 16, Hydrographs (March 2007),
 Example 16-1, Tables 16-2, 16-3 and 16-4; Chapter 10 for the runoff equation; Chapter 17, Flood

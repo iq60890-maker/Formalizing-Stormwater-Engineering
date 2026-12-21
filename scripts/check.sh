@@ -6,6 +6,7 @@
 #   3b. runs the Float tests in tests/ (#guard checks; they fail the script if a check fails)
 #   4. regenerates theorem networks (docs/<Topic>/network.md, network_<Step>.png)
 #   5. regenerates formula figures (docs/<Topic>/figures/)
+#   6. rebuilds the Stage B dashboard from a Lean Float run (docs/dashboard/run.json, index.html)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -34,4 +35,8 @@ for f in scripts/plots/*.py; do
   case "$topic" in nrcs) dir=NRCS;; tc) dir=TimeOfConcentration;; uh) dir=UnitHydrograph;; storage) dir=StageStorage;; outlets) dir=Outlets;; routing) dir=Routing;; chain) dir=Chain;; *) dir=$topic;; esac
   python3 "$f" "docs/$dir/figures"
 done
+echo "== 6. dashboard (Lean Float run -> docs/dashboard)"
+lake env lean --run scripts/Dashboard.lean docs/dashboard/run.json
+python3 scripts/dashboard/build.py docs/dashboard/run.json docs/dashboard/index.html
+
 echo "All checks passed."

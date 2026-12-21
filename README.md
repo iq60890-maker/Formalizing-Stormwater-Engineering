@@ -40,7 +40,7 @@ axiom audit of all 1,445 exported declarations finds only `propext`, `Classical.
 | Stage–storage | `StormwaterLean/StageStorage` | Average end area, prismoidal and frustum methods: exactness, error formulas, 50 % bound, unique stage from storage; NEH 630 Table 17-1 and the NEH 650 excavated pond reproduced |
 | Weirs and orifices | `StormwaterLean/Outlets` | Orifice and weir equations derived from Bernoulli, contracted and V-notch weirs, Villemonte submergence, weir-to-orifice control and two-stage outlets; EFH gabion example and NEH 630 Table 17-10 reproduced |
 | Storage-indication and Muskingum–Cunge routing | `StormwaterLean/Routing` | Continuity and mass balance, unique storage-indication step, the handbook's negative-outflow rule, peak attenuation and the peak on the falling limb, Muskingum with its linear-reservoir and translation limits, Muskingum-Cunge celerity, X, Courant and grid Reynolds numbers; NEH 630 Examples 17-1, 17-2 and 17-4 reproduced |
-| Rain-to-pond chain (Stage B) | `StormwaterLean/Chain` | One run from a rainfall table to pond outflow (NEH 630 Ch. 16 and 17): runoff per time step by composite CN or separate subareas, the exact storm-depth guard `P ≤ 10/(1 + λ)`, the NRCS unit hydrograph from Table 16-2, the convolution, and Stage A's pond solver. Proved for every input: flows never negative, mass balance from rain to outlet, peak outflow ≤ peak inflow under a checkable time-step condition (and a counterexample without it), and rounding bounds for the computer (Float) run. NEH 630 Tables 16-3, 16-4(a), 16-4(d), 17-7 and 17-12 reproduced; an end-to-end run checked against the theorems. Plain-English guide, benchmarks, assumptions and limits: [`docs/Chain/README.md`](docs/Chain/README.md) |
+| Rain-to-pond chain (Stage B) | `StormwaterLean/Chain` | One run from a rainfall table to pond outflow (NEH 630 Ch. 16 and 17): runoff per time step by composite CN or separate subareas, the exact storm-depth guard `P ≤ 10/(1 + λ)`, the NRCS unit hydrograph from Table 16-2, the convolution, and Stage A's pond solver. Proved for every input: flows never negative, mass balance from rain to outlet, peak outflow ≤ peak inflow under a checkable time-step condition (and a counterexample without it), and rounding bounds for the computer (Float) run. NEH 630 Tables 16-3, 16-4(a), 16-4(d), 17-7 and 17-12 reproduced; an end-to-end run checked against the theorems. Plain-English guide, benchmarks, assumptions and limits: [`docs/Chain/README.md`](docs/Chain/README.md). Dashboard of the end-to-end run: [`docs/dashboard/`](docs/dashboard/README.md) |
 
 ## Layout
 
@@ -56,6 +56,9 @@ scripts/check.sh                 build, sorry scan, axiom audit, regenerate diag
 scripts/Export.lean              exports all declarations to build/decls.json + axiom audit
 scripts/network.py               theorem networks from build/decls.json
 scripts/plots/<module>.py        formula figures
+scripts/Dashboard.lean           runs the Stage B chain on Float, writes docs/dashboard/run.json
+scripts/dashboard/               dashboard page template and build script
+docs/dashboard/index.html        dashboard of that run (generated; open in a browser)
 ```
 
 ## Building
