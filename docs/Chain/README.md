@@ -12,6 +12,7 @@ proved over the real numbers, and run over exact fractions against a published e
 | File | Step | Content |
 |---|---|---|
 | `RunoffTable.lean` | 1 | Runoff in each time step from a cumulative rainfall table, by composite CN and by separate subareas; NEH 630 Example 16-1, Table 16-3 reproduced |
+| `Guard.lean` | 2 | The storm-depth guard `P ≤ 10/(1 + λ)`: `ok` guarantees the composite CN never gives more runoff than separate subareas at any time step, for any CN mix; `exceeds` means some CN mix reverses this |
 
 Source: USDA-NRCS, National Engineering Handbook Part 630, Chapter 16, Hydrographs (March 2007),
 Example 16-1 and Table 16-3; Chapter 10 for the runoff equation.
@@ -100,3 +101,50 @@ until the end.
 
 Limits stated honestly: this step is about runoff **volume** per time step. It says nothing yet
 about peak flow, which needs the unit hydrograph (Step 3).
+
+## Step 2: the storm-depth guard `P ≤ 10/(1 + λ)` (`Guard.lean`)
+
+Module 1 (Step 7b) proved that the composite CN never gives more runoff than computing each
+subarea separately, for every CN mix, exactly when the storm depth satisfies `P ≤ 10/(1 + λ)`
+inches (8.33 in at λ = 0.2, 9.52 in at λ = 0.05). This step turns that result into a check that
+design software runs on every storm: it reads the storm depth (the last row of the cumulative
+rainfall table), compares it with the bound and returns `ok` or `exceeds`, with both numbers.
+
+The comparison is done as `P (1 + λ) ≤ 10`, without division, which is exactly the condition
+of Module 1's theorem. The guard runs over exact fractions, real numbers and floating point.
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `Guard` (type) | `ok P bound` or `exceeds P bound` | The answer of the check, always carrying the storm depth and the bound |
+| `guard` (def) | `ok` if `P (1 + λ) ≤ 10`, else `exceeds`; `P` = last row | **The storm-depth guard** |
+| `RunoffReport`, `runoffReport` (defs) | guard + step runoffs by both methods | What the chain will pass on: the flag, and both runoff columns so both can be routed and both peaks reported |
+| `guard_values` | the result always carries `P` = last row and `10/(1 + λ)` | The guard reports the numbers it compared |
+| `guard_isOk_iff` | `ok` ⇔ `P (1 + λ) ≤ 10` | What `ok` means, in any number system |
+| `guard_isOk_iff_le` | for `λ ≥ 0`: `ok` ⇔ `P ≤ 10/(1 + λ)` | The same in the familiar form |
+| `le_getLastD_of_chain`, `head_le_of_chain` | in a rising table every row lies between the first and the last | Every intermediate rainfall depth is at most the storm total |
+| `rows_mem_of_checkRain` | a checked table has `0 ≤ Pᵢ ≤ P` at every row | So if the storm total passes the guard, every row does |
+| `sum_take_diffs` | the first `i` step changes add up to row `i` minus row `0` | Running totals of the step runoffs are the cumulative runoff |
+| `ValidMix` (def) | area fractions `≥ 0` adding to 1, every CN in `(0, 100]` | What a real watershed's CN mix looks like |
+| `compositeCN_mem` | a valid mix has `0 < CN_c ≤ 100` | The area-weighted CN is itself a valid curve number |
+| `composite_le_qSub` | `0 ≤ P ≤ 10/(1 + λ)` ⇒ `Q(P, CN_c) ≤ Σ wₖ Q(P, CNₖ)` | Module 1's result, restated for a list of subareas as the software stores them |
+| `guard_ok_cum` | `ok` ⇒ at every row `i`, `Q(Pᵢ, CN_c) ≤ Σ wₖ Q(Pᵢ, CNₖ)`, for every valid mix | **If the guard says ok, the composite CN cannot give more cumulative runoff than separate subareas at any time during the storm, whatever the land covers** |
+| `guard_ok_running` | `ok`, table starting at 0 ⇒ `Σⱼ<ᵢ ΔQᶜⱼ ≤ Σⱼ<ᵢ ΔQˢⱼ` for every `i` | The same for the running totals of the step runoffs that go into the unit hydrograph |
+| `getD_length_sub_one` | row `n − 1` is the last row | Bookkeeping |
+| `guard_exceeds_sharp` | `exceeds` ⇒ there are `CN₁ < CN₂ ≤ 100` such that a watershed of two equal halves gets **more** runoff from the composite CN at the last row | **If the guard says exceeds, the warning is not a false alarm in general: some real CN mix does get more runoff from the composite CN in this storm.** The bound cannot be raised |
+| `guard_ok_iff` | `ok` ⇔ the order holds for every valid mix at every row | The guard is exact: it says `ok` precisely when the guarantee holds for all CN mixes |
+| `ex161_guard` | NEH 630 Ex 16-1 (5.00 in, λ = 0.2): `ok`, bound 25/3 | The handbook example is inside the bound |
+| `haAreas`, `ha_valid` | Heavenly Acres per surface: 17.5 % at CN 98, 22.5 % at 61, 60 % at 74; `CN_c = 75.275` | TR-55 Example 2-2 split into its surfaces (from `cn-examples`) |
+| `ha100`, `ha1000` (defs) | Ex 16-1 storm pattern scaled to 7.49 in and 9.62 in | The 100-yr and 1000-yr 24-hour depths at Dyersburg, TN (NOAA Atlas 14) |
+| `ha100_ok` | 7.49 in: `ok`, and composite ≤ subareas at all 21 rows | Below the bound, as the theorem says |
+| `ha1000_exceeds` | 9.62 in: `exceeds`; composite ≤ subareas in rows 0–17, **reversed** in rows 18–20; at 9.62 in composite 6.5593 in vs subareas 6.5420 in | Above the bound the order does reverse for this watershed, at 9.04, 9.43 and 9.62 in |
+
+What the guard does **not** say. `exceeds` means *some* CN mix reverses the order, not that this
+watershed's mix does. For a particular mix the reversal starts at its own crossover storm, which
+can be higher: for Heavenly Acres it is 8.72 in (from `cn-examples`), so storms between 8.33 and
+8.72 in get `exceeds` although this mix has not reversed yet. The guard is the right check when
+the CN mix should not matter; a mix-specific check is possible (Module 1's
+`composite_CN_le_of_cond`) and can be added if wanted.
+
+The guarantee is about runoff **volume** (cumulative depth), not peak flow. An order between two
+running totals does not carry over to the peaks after convolution with a unit hydrograph, which
+is why the chain routes both runoff columns and reports both peaks.
