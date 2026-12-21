@@ -15,6 +15,7 @@ proved over the real numbers, and run over exact fractions against a published e
 | `Guard.lean` | 2 | The storm-depth guard `P ≤ 10/(1 + λ)`: `ok` guarantees the composite CN never gives more runoff than separate subareas at any time step, for any CN mix; `exceeds` means some CN mix reverses this |
 | `UnitHydro.lean` | 3 | The unit hydrograph at the routing time step, read from the NRCS dimensionless unit hydrograph (Table 16-2) by straight lines between its rows; NEH 630 Example 16-1, Table 16-4(a) reproduced |
 | `Route.lean` | 4 | The whole chain in one run: step runoffs convolved with the unit hydrograph and routed through the pond with Stage A's solver; flows never negative, mass balance from rain to outlet, peak outflow ≤ peak inflow under a checkable time-step condition; NEH 630 Example 16-1 Table 16-4(d), Examples 17-1 and 17-2, and an end-to-end run |
+| `FloatRun.lean`, `FloatModel.lean` | 5 | The same chain run in computer (Float) arithmetic; proved bounds on what rounding can do at every stage (runoff, unit hydrograph, flood hydrograph, pond), and a check that every measured Float error lies inside them (`tests/ChainFloatCheck.lean`) |
 
 Source: USDA-NRCS, National Engineering Handbook Part 630, Chapter 16, Hydrographs (March 2007),
 Example 16-1, Tables 16-2, 16-3 and 16-4; Chapter 10 for the runoff equation; Chapter 17, Flood
@@ -295,4 +296,71 @@ Limits stated honestly:
 * The routing step equals the unit duration `ΔD`, the rainfall is a table, and the unit hydrograph
   is not rescaled to hold exactly one inch (the mass balance uses its true volume).
 * Everything here is exact arithmetic. Running the same code in computer (Float) arithmetic, with
-  a check that rounding stays inside a proved bound, is Step 5.
+  a check that rounding stays inside a proved bound, is Step 5 (below).
+
+## Step 5: the chain on computer arithmetic (`FloatRun.lean`, `FloatModel.lean`)
+
+Design software does not compute in exact fractions; it uses the computer's double-precision
+numbers (Lean's `Float`), and every `+ − × ÷` is rounded. Step 5 runs the very same chain code on
+Float and answers the question a reviewer will ask: **can rounding change the answer?**
+
+Lean cannot prove anything about `Float` itself (it is opaque). So, as in Stage A, the proofs are
+about real numbers that obey the **standard rounding model** of numerical analysis: each operation
+returns the exact result times `(1 + δ)` with `|δ| ≤ u`, `u = 2⁻⁵³ ≈ 1.1 × 10⁻¹⁶` for doubles
+(Higham 2002, §2.2). That the hardware follows this model (no overflow, no tiny subnormal
+numbers) is an assumption, stated, not proven. A test file then runs the chain on Float, decodes
+every Float into the exact fraction it stands for, runs the chain again in exact fractions on the
+same stored inputs, and checks that every measured difference is inside the proved bound.
+
+`FloatRun.lean` gives Float the two operations the chain needs and Lean lacks: a whole number as a
+Float (the times `k · Δt` of the unit hydrograph; exact below `2⁵³`) and the square `x² = x · x`.
+Both are scoped, so they change nothing outside the files that ask for them.
+
+### What is proved (real numbers under the rounding model)
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `rq_lip_x` | `|Q(x) − Q(y)| ≤ |x − y|` for the excess `x = P − λS` | **The runoff equation never amplifies an error in the rainfall**: an error of 0.01 in in `P − λS` changes runoff by at most 0.01 in |
+| `rq_lip_S` | `|Q(S) − Q(S')| ≤ |S − S'|` | The same for an error in the retention `S` |
+| **`qOf_eval_err`** | `|Q̃ − Q| ≤ e_t + e_S + 8u |P − λ̃S̃|` | **Runoff computed with rounding** is within the input errors plus 8 roundings' worth of the excess. It also covers the case where rounding flips the test `P ≤ λS`: then the true runoff is itself smaller than `e_t`, so the switch from 0 to the formula is not a jump |
+| `sOf_eval_err`, `tpOf_eval_err` | `S̃ = fl(fl(1000/CN) − 10)` within a bound of `S`; `|Tp̃ − Tp| ≤ 4u Tp` | Retention and time to peak with rounding |
+| `add_eval_err`, `sub_eval_err`, `mul_eval_err`, `div_inexact_err` | rounded `+ − × ÷` of numbers that already carry errors | The building blocks; a step runoff `ΔQ = Q₂ − Q₁` is `sub_eval_err` |
+| **`uh_eval_err`** | ordinate error ≤ `(1+u)(e_q(1 + K e_x + e_ρ) + qp(K e_x + e_ρ)) + u·qp` | **A unit hydrograph ordinate with rounding**: the error in `qp`, plus the error in the reading point `t/Tp` times the curve's steepest slope `K` (1.9 for Table 16-2, Step 3), plus the interpolation's own rounding |
+| `RSum` (def), **`rsum_err`** | rounded sum of `n` inexact terms ≤ `(1+u)ⁿ Σ e + ((1+u)ⁿ − 1) Σ |a|` | A long sum adds at most one rounding per term |
+| **`conv_eval_err`** | flood-hydrograph ordinate `I(n) = Σ p(k) u(n−k)` with rounding: ≤ `(1+u)ⁿ⁺¹ Σ [product errors] + ((1+u)ⁿ⁺¹ − 1) Σ |p u|` | **The strip-of-paper sum with rounding**: the errors of the step runoffs and of the unit hydrograph pass into the flood hydrograph, scaled by the other factor, plus one rounding per term |
+| `rhs_eval_err_in` | the pond's known side `(I₁+I₂)/2 + φ` from inexact inflows | The pond step's right-hand side when the inflow itself carries rounding error from upstream |
+| **`rounded_vs_exact_run`** | `|ψ(h̃_N) − ψ(g_N)| ≤ Σ (ρ̃/(1−u) + η + η_r + σ)`, outflow ≤ 2 × that | **A Float route against an exact route of the same storm**: the gap after `N` steps is at most the sum of each step's worst rounding plus both solvers' reported residuals. Errors add up; they are never multiplied (Stage A's non-growth theorem) |
+
+### Checks (`tests/ChainFloatCheck.lean`: measurements against the proved bounds)
+
+Every check compares Float with exact fractions **on the numbers the computer stores** (0.3 h is
+stored as 0.299999999999999988898…). All pass.
+
+| Run | Largest measured Float error | Largest proved bound |
+|---|---|---|
+| Ex 16-1 step runoffs (CN 85, 20 steps) | 8.9 × 10⁻¹⁶ in | 1.8 × 10⁻¹⁴ in |
+| Ex 16-1 storm, Heavenly Acres mix, subarea method | 3.5 × 10⁻¹⁶ in | 1.5 × 10⁻¹⁴ in |
+| Ex 16-1 unit hydrograph (27 ordinates) | 2.6 × 10⁻¹³ cfs/in | 1.2 × 10⁻¹¹ cfs/in |
+| Ex 16-1 flood hydrograph (46 ordinates) | 1.1 × 10⁻¹² cfs | 1.8 × 10⁻¹⁰ cfs |
+| Ex 17-1 through the chain's solver (18 steps) | 0 cfs (same levels as exact) | 1.6 × 10⁻³ cfs |
+| Ex 17-2, first 9 steps (Float 60 passes, exact 30) | 1.7 × 10⁻⁷ cfs | 3.1 × 10⁻⁵ cfs |
+| **End to end** (Ex 16-1 storm → Ex 17-2 reservoir, 46 steps): outflow | **4.3 × 10⁻¹⁵ cfs** | **1.4 × 10⁻² cfs**, of which rounding 2.9 × 10⁻⁸ |
+
+The Float flood hydrograph is also within 7.13 cfs of the printed Table 16-4(d), and the Float
+end-to-end run gives the same peak outflow as Step 4 (140.49 cfs at 9.6 h, water at 586.51 ft).
+
+What the numbers mean for a hydrologist:
+* Rounding is about a millionth of a millionth of a cubic foot per second here. The proved bound
+  is looser (it assumes every rounding goes the worst way), but even the bound is far below any
+  number a design reads.
+* Most of the outflow bound (0.014 cfs of it) is not rounding at all: it is the bisection's own
+  stopping tolerance after 30 halvings, which both runs report. More halvings shrink it.
+* The effect of storing the decimal inputs as Floats (0.3, 2.3, 4.6, 0.2, the tables) on the
+  end-to-end outflow is measured at 1.5 × 10⁻¹² cfs. That is a measurement, not a proved bound.
+
+Limits stated honestly:
+* The rounding model is an assumption about the hardware (IEEE 754 round-to-nearest, no
+  overflow or subnormal numbers). Lean proves what follows from it, not the model itself.
+* The test file checks the bounds by running them; it is a measurement, like Stage A's
+  `tests/FloatModelCheck.lean`. The theorems are proved; that the Float run meets the
+  theorems' other hypotheses (bisection bracket, pond check) is checked on the run's numbers.
