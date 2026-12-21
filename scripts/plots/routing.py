@@ -223,6 +223,277 @@ def fig_x_vs_dx(out):
     save(fig, out, "routing_mc_weighting_factor")
 
 
+# --- Step 5: table lookup (Routing/Table.lean) ---------------------------------
+E172 = [580, 581.2, 582.2, 583.2, 584.2, 585, 587, 587.5, 588, 588.5, 590, 592, 595]
+ST172 = [0, 64.5, 118.3, 172.1, 225.9, 268.9, 423.8, 462.5, 501.2, 539.9, 656.1, 863.5, 1174.5]
+
+
+def lookup(xs, ys, x):
+    """`lookup` in Routing/Table.lean: None outside [x0, xn], else the straight-line reading."""
+    if x < xs[0]:
+        return None
+    for i in range(len(xs) - 1):
+        if x <= xs[i + 1]:
+            return ys[i] + (x - xs[i]) / (xs[i + 1] - xs[i]) * (ys[i + 1] - ys[i])
+    return None
+
+
+def fig_table_lookup(out):
+    """Black and white: rows as circles, reading as a solid line, refusals hatched."""
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    xs = np.linspace(E172[0], E172[-1], 400)
+    ax.plot(xs, [lookup(E172, ST172, x) for x in xs], color="black", lw=1.6,
+            label="straight-line reading between rows")
+    ax.plot(E172, ST172, ls="none", marker="o", ms=5, mfc="white", mec="black",
+            label="Table 17-11 rows")
+    lo, hi = 578.5, 596.5
+    ax.axvspan(lo, E172[0], facecolor="white", edgecolor="black", hatch="///", lw=0)
+    ax.axvspan(E172[-1], hi, facecolor="white", edgecolor="black", hatch="///", lw=0)
+    ax.text(579.25, 1000, "below\ntable:\nerror", ha="center", fontsize=8.5,
+            bbox=dict(facecolor="white", edgecolor="black", lw=0.6))
+    ax.text(595.75, 400, "above\ntable:\nerror", ha="center", fontsize=8.5,
+            bbox=dict(facecolor="white", edgecolor="black", lw=0.6))
+    h, v = 589.875, 7757 / 12
+    ax.plot([h, h], [0, v], color="black", lw=1, ls="--")
+    ax.plot([lo, h], [v, v], color="black", lw=1, ls="--")
+    ax.annotate("peak: 589.875 ft ↔ 646.42 ft³/s-days\n(storage reads back the same stage)",
+                xy=(h, v), xytext=(581, 900), fontsize=8.5,
+                arrowprops=dict(arrowstyle="->", color="black", lw=0.8))
+    ax.set_xlim(lo, hi)
+    ax.set_ylim(0, 1300)
+    ax.set_xlabel("elevation (ft)")
+    ax.set_ylabel("storage (ft³/s-days)")
+    ax.set_title("Table lookup: a reading inside the data, an error outside it")
+    ax.legend(loc="lower right", bbox_to_anchor=(0.93, 0.02), frameon=True, facecolor="white",
+              edgecolor="black")
+    caption(ax, "NEH 630 Ex. 17-2, Table 17-11. The curve passes through every row, rises, has no "
+            "jumps; swapping columns inverts it.\nLean: lookup_eq_below_iff, lookup_eq_above_iff, "
+            "seg_node, seg_strictMono, continuousOn_seg, seg_swap, neh_round_trip (Routing/Table.lean).")
+    save(fig, out, "routing_table_lookup")
+
+
+O172T = [0, 11.6, 32.8, 60.3, 92.8, 114.6, 149, 203.6, 289, 353, 365, 382, 401]
+
+
+def fig_pond_bracket(out):
+    """Black and white: psi(h) for Ex. 17-2 and the three outcomes of the bracket check."""
+    dt = 0.5
+    hs = np.linspace(E172[0], E172[-1], 600)
+    psi = [lookup(E172, ST172, h) / dt + lookup(E172, O172T, h) / 2 for h in hs]
+    top = psi[-1]
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    ax.plot(hs, psi, color="black", lw=1.8, label="ψ(h) = V(h)/Δt + Q(h)/2,  Δt = 0.5 day")
+    ax.axvspan(578.5, E172[0], facecolor="white", edgecolor="black", hatch="///", lw=0)
+    ax.axvspan(E172[-1], 596.5, facecolor="white", edgecolor="black", hatch="///", lw=0)
+    # r = 603: solvable
+    r = 603
+    h603 = np.interp(r, psi, hs)
+    ax.plot([578.5, h603], [r, r], color="black", lw=1, ls="--")
+    ax.plot([h603, h603], [-300, r], color="black", lw=1, ls="--")
+    ax.plot([h603], [r], marker="o", ms=6, mfc="white", mec="black")
+    ax.annotate(f"r = 603 (step at 4.5 days): one level, {h603:.2f} ft", xy=(h603, r),
+                xytext=(585.6, 330), fontsize=8.5,
+                arrowprops=dict(arrowstyle="->", color="black", lw=0.8))
+    # r = 2600: above the top
+    ax.plot([578.5, 596.5], [2600, 2600], color="black", lw=1, ls=":")
+    ax.text(580.3, 2680, "r = 2,600 > ψ(595) = 2,549.5: aboveTop (overtopping), no number returned",
+            fontsize=8.5, bbox=dict(facecolor="white", edgecolor="none", pad=1))
+    # r = -100: below the bottom
+    ax.plot([578.5, 596.5], [-100, -100], color="black", lw=1, ls="-.")
+    ax.text(580.3, -250, "r < 0 = ψ(580): belowBottom (Δt too long on the recession)", fontsize=8.5,
+            bbox=dict(facecolor="white", edgecolor="none", pad=1))
+    ax.set_xlim(578.5, 596.5)
+    ax.set_ylim(-320, 2900)
+    ax.set_xlabel("water level h (ft)")
+    ax.set_ylabel("storage indication ψ (ft³/s)")
+    ax.set_title("A step has a level in [580, 595] ft exactly when ψ(580) ≤ r ≤ ψ(595)")
+    ax.legend(loc="upper left", bbox_to_anchor=(0.0, 0.9), frameon=True, facecolor="white",
+              edgecolor="black")
+    caption(ax, "NEH 630 Ex. 17-2, Table 17-11, solved for the level. ψ rises strictly and has no "
+            "jumps, so a root exists iff r is between the ends, and is unique.\nLean: root_exists_iff, "
+            "root_existsUnique, checkBracket_eq_ok_iff, no_root_of_aboveTop, no_root_of_belowBottom, "
+            "tablePond_psi, ex172_checkBracket (Routing/Pond.lean).")
+    save(fig, out, "routing_pond_bracket")
+
+
+def bisect_trace(f, r, eps, n, a, b):
+    """bisect (Routing/Bisection.lean), recording the bracket after every pass."""
+    trace = [(a, b)]
+    for _ in range(n):
+        if f(b) - f(a) <= eps:
+            break
+        m = a + (b - a) / 2
+        if not (a < m < b):
+            break
+        if f(m) <= r:
+            a = m
+        else:
+            b = m
+        trace.append((a, b))
+    return trace
+
+
+def fig_bisection(out):
+    """Black and white: bracket width per pass, Float run vs the proven (b - a)/2^n."""
+    dt = 0.5
+
+    def psi(h):
+        return lookup(E172, ST172, h) / dt + lookup(E172, O172T, h) / 2
+
+    tr = bisect_trace(psi, 603.0, 0.0, 200, 580.0, 595.0)
+    widths = [b - a for a, b in tr]
+    resid = [psi(b) - psi(a) for a, b in tr]
+    k = np.arange(len(widths))
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    kk = np.arange(0, 70)
+    ax.semilogy(kk, 15.0 / 2.0 ** kk, color="black", lw=1, ls="--",
+                label="proven width (b − a)/2ⁿ = 15 ft/2ⁿ (exact arithmetic)")
+    ax.semilogy(k, widths, ls="none", marker="o", ms=3.5, mfc="white", mec="black",
+                label="bracket width, Float run (ft)")
+    ax.semilogy(k, resid, ls="none", marker="s", ms=3, mfc="black", mec="black",
+                label="reported residual bound ψ(b′) − ψ(a′) (ft³/s)")
+    last = len(widths) - 1
+    ax.annotate(f"Float stops by itself after {last} passes:\nmidpoint no longer strictly inside\n"
+                f"(width {widths[-1]:.1e} ft = one Float spacing near 584 ft)",
+                xy=(last, widths[-1]), xytext=(22, 1e-19), fontsize=8.5,
+                arrowprops=dict(arrowstyle="->", color="black", lw=0.8),
+                bbox=dict(facecolor="white", edgecolor="black", lw=0.6))
+    ax.set_xlim(-1, 70)
+    ax.set_ylim(1e-21, 1e4)
+    ax.set_xlabel("bisection pass n")
+    ax.set_ylabel("width (ft) or residual bound (ft³/s)")
+    ax.set_title("Bisection on one step: width halves each pass until Float runs out of digits")
+    ax.legend(loc="upper right", frameon=True, facecolor="white", edgecolor="black")
+    caption(ax, "NEH 630 Ex. 17-2, step at 4.5 days (r = 603 ft³/s, bracket 580–595 ft, Δt = 0.5 day).\n"
+            "Proven over exact numbers: width ≤ (b − a)/2ⁿ, root inside, |level − root| ≤ width/2,\n"
+            "|ψ(level) − r| ≤ ψ(b′) − ψ(a′). Float points are measured, not proven.\n"
+            "Lean: bisect_width, root_mem_bisect, mid_bisect_error, resid_bisect (Routing/Bisection.lean).")
+    save(fig, out, "routing_bisection")
+
+
+def fig_float_model(out):
+    """Black and white: measured Float error in psi vs the bound proven under the rounding model."""
+    from fractions import Fraction as Fr
+    u = Fr(1, 2 ** 53)
+    E = [float(Fr(x).limit_denominator(1000)) for x in E172]
+    S = [float(Fr(y).limit_denominator(1000)) for y in ST172]
+    O = [float(Fr(y).limit_denominator(1000)) for y in O172T]
+
+    def seg_f(xs, ys, x):  # Table.seg on doubles, same operation order as Table.lerp
+        for i in range(len(xs) - 1):
+            if x <= xs[i + 1]:
+                return ys[i] + (x - xs[i]) / (xs[i + 1] - xs[i]) * (ys[i + 1] - ys[i])
+        return 0.0
+
+    def seg_q(xs, ys, x):
+        for i in range(len(xs) - 1):
+            if x <= xs[i + 1]:
+                return ys[i] + (x - xs[i]) / (xs[i + 1] - xs[i]) * (ys[i + 1] - ys[i]), i
+        return Fr(0), None
+
+    EQ, SQ, OQ = [Fr(x) for x in E], [Fr(y) for y in S], [Fr(y) for y in O]
+
+    def bound(x):
+        v, i = seg_q(EQ, SQ, x)
+        q, _ = seg_q(EQ, OQ, x)
+        bV = 8 * u * (abs(SQ[i]) + abs(SQ[i + 1] - SQ[i]))
+        bQ = 8 * u * (abs(OQ[i]) + abs(OQ[i + 1] - OQ[i]))
+        return (1 + u) ** 2 * (bV / Fr(1, 2) + bQ / 2) + 3 * u * (abs(v) / Fr(1, 2) + abs(q) / 2)
+
+    hs = [580.0 + i / 200.0 for i in range(3001)]
+    err, bnd = [], []
+    for h in hs:
+        pf = seg_f(E, S, h) / 0.5 + seg_f(E, O, h) / 2.0
+        hq = Fr(h)
+        pq = seg_q(EQ, SQ, hq)[0] / Fr(1, 2) + seg_q(EQ, OQ, hq)[0] / 2
+        err.append(float(abs(Fr(pf) - pq)))
+        bnd.append(float(bound(hq)))
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    ax.semilogy(hs, bnd, color="black", lw=1.6, label="bound proven under the rounding model")
+    pos = [(h, e) for h, e in zip(hs, err) if e > 0]
+    ax.semilogy([p[0] for p in pos], [p[1] for p in pos], ls="none", marker=".", ms=2.5,
+                color="black", label="measured |Float ψ − exact ψ| (nonzero values)")
+    zeros = len(err) - len(pos)
+    ratio = max(e / b for e, b in zip(err, bnd))
+    ax.text(588.3, 1.4e-17, f"{zeros} of {len(err)} levels: Float ψ exact (error 0, not drawn)\n"
+            f"largest error / bound = {ratio:.2f}", fontsize=8.5,
+            bbox=dict(facecolor="white", edgecolor="black", lw=0.6))
+    ax.set_xlim(579.5, 595.5)
+    ax.set_ylim(1e-17, 1e-10)
+    ax.set_xlabel("water level h (ft)")
+    ax.set_ylabel("error in ψ (ft³/s)")
+    ax.set_title("Float error in ψ = V/Δt + Q/2 stays inside the proven bound")
+    ax.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="black")
+    caption(ax, "NEH 630 Ex. 17-2 tables as stored in double precision, Δt = 0.5 day, 3,001 levels. "
+            "Exact ψ computed in fractions\nfrom the same stored numbers. Bound: lerp_eval_err and "
+            "psi_eval_err (Routing/FloatModel.lean), u = 2⁻⁵³.\nThe bound is a theorem about the "
+            "rounding model; the points are measurements of the hardware.")
+    save(fig, out, "routing_float_model")
+
+
+def fig_benchmark(out):
+    """Black and white: Ex. 17-2 outflow computed from the inflow alone vs the printed table."""
+    I35 = I172[:10] + [I172[9]] + I172[10:25] + [I172[24]] + I172[25:]
+    O35 = O172[:10] + [O172[9]] + O172[10:25] + [O172[24]] + O172[25:]
+    T35 = T172[:10] + [T172[9]] + T172[10:25] + [T172[24]] + T172[25:]
+
+    def V(h):
+        return lookup(E172, ST172, h)
+
+    def Q(h):
+        return lookup(E172, O172T, h)
+
+    def psi(dt, h):
+        return V(h) / dt + Q(h) / 2
+
+    def solve(dt, r):
+        a, b = 580.0, 595.0
+        for _ in range(60):
+            m = a + (b - a) / 2
+            if not (a < m < b):
+                break
+            if psi(dt, m) <= r:
+                a = m
+            else:
+                b = m
+        return a + (b - a) / 2
+
+    hs = [580.0]
+    for n in range(1, 35):
+        if n in (10, 26):
+            hs.append(hs[-1])
+            continue
+        dt = 0.1 if 11 <= n <= 25 else 0.5
+        r = (I35[n - 1] + I35[n]) / 2 + V(hs[-1]) / dt - Q(hs[-1]) / 2
+        hs.append(solve(dt, r))
+    qs = [Q(h) for h in hs]
+    dev = max(abs(a - b) for a, b in zip(qs, O35))
+    fig, ax = plt.subplots(figsize=(7, 4.6))
+    ax.plot(T35, I35, color="black", lw=1, ls="--", label="inflow (printed, Table 17-12)")
+    ax.plot(T35, O35, ls="none", marker="o", ms=5, mfc="white", mec="black",
+            label="outflow printed in Table 17-12")
+    ax.plot(T35, qs, color="black", lw=1.6, label="outflow computed from the inflow alone")
+    ax.annotate("inflow peak 2,002 ft³/s\nat 5.0 days (off scale)", xy=(5.02, 700),
+                xytext=(6.3, 590), fontsize=8.5,
+                bbox=dict(facecolor="white", edgecolor="none", pad=1),
+                arrowprops=dict(arrowstyle="->", color="black", lw=0.8))
+    ax.text(6.3, 420, f"largest difference {dev:.2f} ft³/s (35 rows)\n"
+            f"computed peak {max(qs):.2f} ft³/s, printed 364\n"
+            f"computed peak level {max(hs):.3f} ft, printed 589.9",
+            fontsize=8.5, bbox=dict(facecolor="white", edgecolor="black", lw=0.6))
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 720)
+    ax.set_xlabel("time (days)")
+    ax.set_ylabel("discharge (ft³/s)")
+    ax.set_title("NEH Example 17-2 recomputed: level form, bisection, from inflow alone")
+    ax.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="black")
+    caption(ax, "Table 17-11 elevation, discharge, storage; Δt = 0.5 day, 0.1 day from 4.5 to 6.0 "
+            "days, then 0.5 day.\nThe handbook rounds to whole ft³/s; the run does not.\nLean: "
+            "ex172_bench_H (exact fractions, kernel-checked), ex172_bench_O, ex171_bench "
+            "(Routing/Benchmark.lean).")
+    save(fig, out, "routing_benchmark_ex172")
+
+
 def main():
     out = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/Routing/figures")
     fig_ex171(out)
@@ -233,6 +504,11 @@ def main():
     fig_limits(out)
     fig_mc_region(out)
     fig_x_vs_dx(out)
+    fig_table_lookup(out)
+    fig_pond_bracket(out)
+    fig_bisection(out)
+    fig_float_model(out)
+    fig_benchmark(out)
 
 
 if __name__ == "__main__":

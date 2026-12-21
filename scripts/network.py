@@ -134,6 +134,10 @@ def main():
             continue
         topics[topic_of(d["module"])].append(d)
     for topic, decls in sorted(topics.items()):
+        # Lean exports declarations on the same source line (e.g. derived instances) in no fixed
+        # order; sort by (module, line, name) so the generated files are the same on every run.
+        mod_idx = {m: i for i, m in enumerate(dict.fromkeys(d["module"] for d in decls))}
+        decls.sort(key=lambda d: (mod_idx[d["module"]], d["line"], d["name"]))
         names = {d["name"] for d in decls}
         mods = list(dict.fromkeys(d["module"] for d in decls))
         steps = ", ".join(f"[{m.split('.')[-1]}](network_{m.split('.')[-1]}.png)" for m in mods)

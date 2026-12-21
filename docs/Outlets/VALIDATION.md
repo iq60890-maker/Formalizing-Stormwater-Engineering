@@ -28,6 +28,7 @@ FHWA HEC-22 (Chapter 8) and HDS-5 were not reachable from the build sandbox
 | `Q_w = 3.33 L_w H_w^{3/2}` | `weirQ 3.33` | K(4)(iii), p. 650-3.52 | yes |
 | `Q_w = 3.33 L_w ((H_w + h_v)^{3/2} − h_v^{3/2})` (eq. 3-29) | `weirQApproachFull` | K(4)(iv), p. 650-3.52 | yes; with general `C_w` |
 | `Q_w = 2.52 H_w^{2.47}` (eq. 3-31) | `vnotchEFH` | K(4)(iii), p. 650-3.55 | yes |
+| `Q = a √(2gH/(1 + K_m + K_p L))` (eq. 3-12); drop-inlet example "= 63 ft³/s" | `pipeQ`, `efh_drop_inlet` | 650.0304 H(4)–(5), pp. 650-3.20 to 3.21 | yes; 62.5 < Q < 62.7 |
 | Weir and orifice columns combined by control | `control`, `twoStage` | NEH 630 Table 17-10 and text, pp. 17-19 to 17-20 | rule stated in Lean; checked row by row below |
 
 The Cipolletti weir (eq. 3-30, `3.367 L H^{3/2}`) is eq. 3-25 with `C_w = 3.367`, so all of

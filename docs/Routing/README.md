@@ -34,6 +34,13 @@ examples of the handbook line by line.
 | `Muskingum.lean` | 3 | Muskingum: eq. 17-7 derived, coefficients, sign conditions, superposition, conservation, linear-reservoir and translation limits |
 | `Cunge.lean` | 4 | Muskingum-Cunge: wave celerity, kinematic wave, X from equal diffusivities, Courant and grid Reynolds numbers, accuracy limit |
 | `Example.lean` | check | NEH 630 Examples 17-1 (channel), 17-2 (reservoir), 17-4 (Muskingum-Cunge) |
+| `Pond.lean` | 6 (Stage A) | The step solved for the water level; the Lean link from Modules 4 and 5 to routing; a solution exists exactly when the known side is between the bracket ends; named errors when it is not |
+| `Table.lean` | 5 (Stage A) | Stage, storage and discharge tables: a check that names the first bad row, a lookup that refuses outside the data, and the properties of straight-line interpolation and its inverse |
+| `Bisection.lean` | 7 (Stage A) | Bisection with a fixed number of passes: the answer stays in the bracket, the bracket halves each pass, level error and residual bounds |
+| `Solver.lean` | 8 (Stage A) | The routing solver: per-step results with a reported residual bound, named failures with the step number, approximate mass balance, errors never amplified |
+| `FloatModel.lean` | 9 (Stage A) | The standard rounding model: error bounds for table reading, ψ, the known side, a rounded bisection step and a rounded route |
+| `FloatRun.lean` | 9 (Stage A) | Float helpers: the exact value of a Float, and a table check that rejects NaN and infinite entries |
+| `Benchmark.lean` | Stage A check | NEH Examples 17-1 and 17-2 computed from the inflow alone (outflow form and the verified level-form solver), compared with the printed tables |
 
 No machine learning is used anywhere: every result is a proof checked by Lean. Validation
 against the printed numbers: [VALIDATION.md](VALIDATION.md).
@@ -212,8 +219,270 @@ reads its working curves. Full results: [VALIDATION.md](VALIDATION.md).
 
 Figure: [routing_ex174_muskingum_cunge.png](figures/routing_ex174_muskingum_cunge.png).
 
+## Step 5: reading stage, storage and discharge tables (`Table.lean`, Stage A)
+
+NEH Examples 17-1 and 17-2 give the pond as tables, and every routing step reads them. This step
+makes reading a table safe and proves what straight-line interpolation guarantees. Between rows
+`(xᵢ, yᵢ)` and `(xᵢ₊₁, yᵢ₊₁)` the reading is `f(x) = yᵢ + (x − xᵢ)/(xᵢ₊₁ − xᵢ)·(yᵢ₊₁ − yᵢ)`.
+
+Before this step the only table reader was `interp` (in `Example.lean`). It answers 0 above the
+last row: on the `Δt = 0.5`-day working curve of Table 17-11, a value of 2,600 ft³/s (the curve
+ends at 2,549) reads an outflow of 0, so a pond that overtops would show no outflow. The
+published checks never read outside a table, so they are not affected, and `interp_eq_seg` shows
+they read exactly what the new code reads.
+
+The code is written once for any number type. Every theorem holds for real numbers and for exact
+fractions `ℚ`. The same code also runs on `Float`, but **no theorem here applies to Float**:
+Float rounding is not exact arithmetic. Float is measured instead, in `tests/TableFloat.lean`.
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `lerp` (def) | `y₀ + (x − x₀)/(x₁ − x₀)·(y₁ − y₀)` | The straight line between two rows |
+| `seg` (def) | the reading on the first segment reaching `x`, or nothing | Reading a table (continues the first segment below the first row) |
+| `lookup` (def) | reading, or `belowTable`, `aboveTable`, `tooFewRows`, `notANumber` | **Reading with explicit failure**: never a number outside the data |
+| `validate` (def) | paired columns, or `lengthMismatch`, `tooFewRows`, `notIncreasing i`, `decreasing i` | **Table check** that names the first bad row instead of guessing |
+| `validate_ok` | accepted ⇒ ≥ 2 rows, levels rise strictly, values never fall | What a passed check guarantees |
+| `firstBreak_eq_none_iff` | no break found ⇔ every neighbouring pair passes | The row-by-row check is exact |
+| `seg_isSome_iff`, `seg_eq_none_iff` | a reading exists ⇔ some later row is at or above `x` | When a table can be read at all |
+| `lookup_eq_below_iff` | `belowTable` ⇔ `x < x₀` | Refuses exactly below the first row |
+| `lookup_eq_above_iff` | `aboveTable` ⇔ `x` above every row | Refuses exactly above the last row (overtopping) |
+| `lookup_eq_ok_iff`, `lookup_ok_iff_mem` | success ⇔ `x₀ ≤ x ≤` some row | Succeeds exactly inside the table |
+| `lerp_left`, `lerp_right` | the line passes through both rows | |
+| `lerp_mono`, `lerp_strictMono`, `lerp_le_right` | one segment rises when its right row is higher | |
+| `lerp_lipschitz` | one segment changes at most `K·|x − x′|` | |
+| `lerp_lerp` | the swapped line undoes the line | |
+| `seg_head`, `seg_node` | `f(xᵢ) = yᵢ` for every row | **The curve passes through every row** |
+| `seg_ge_head`, `seg_gt_head` | at or above the first row, the reading is at least (above) its value | |
+| `seg_mono` | values never fall ⇒ `x ≤ x′` gives `f(x) ≤ f(x′)` | **Monotone**: a higher stage never reads less storage |
+| `seg_strictMono` | values rise strictly ⇒ `x < x′` gives `f(x) < f(x′)` | Strictly rising |
+| `seg_injective` | strictly rising ⇒ one level per value | |
+| `seg_between` | the reading lies between the values of the rows around `x` | **No overshoot** between rows |
+| `maxSlope` (def), `maxSlope_nonneg` | the steepest segment `max |Δy|/Δx` | A slope bound computed from the table itself |
+| `slopeLE_maxSlope`, `slopeLE_of_maxSlope_le` | no segment is steeper than `maxSlope` | |
+| `seg_lipschitz` | `|f(x) − f(x′)| ≤ maxSlope·|x − x′|` | **A level error of δ gives a storage (or discharge) error of at most `maxSlope·δ`**; used for the solver's error bounds |
+| `lipschitzOnWith_seg`, `continuousOn_seg` | Lipschitz, hence continuous, where readable | **No jumps between segments** |
+| `strictX_swap`, `strictY_swap` | swapping columns swaps the two conditions | |
+| `seg_swap` | levels and values rise strictly ⇒ reading the swapped table at `f(x)` gives `x` | **Storage → stage undoes stage → storage**, exactly |
+| `seg_swap_existsUnique` | each value in range comes from exactly one level | **Inversion is well defined and unique** |
+| `lookup_swap` | round trip through the two lookups | |
+| `interp_eq_seg`, `interp_eq_of_lookup` | `interp` is `seg` on the paired columns | The published checks read exactly what the new code reads |
+| `neh_tables_valid` | Tables 17-5 and 17-11 pass `validate` (both directions) | The handbook's tables are proper tables |
+| `neh_above_table` | `interp` reads 0 at 2,600; `lookup` says `aboveTable` | **The overtopping case is caught** |
+| `neh_round_trip` | 364 ft³/s ↔ 7757/12 = 646.42 ft³/s-days | Example 17-2's peak storage, read both ways |
+| `bad_tables`, `lookup_ends` | empty, one row, unequal lengths, repeated or falling level, falling value; queries at and beyond both ends | Edge cases give the named error |
+
+**Bad tables.** A repeated level is rejected, not averaged: a real jump in a rating (an emergency
+spillway starting, say) should be entered as two close levels. A falling value is rejected. A
+value column with flat parts (no outflow below the lowest outlet) is accepted for reading but not
+for inversion, which is not unique there (`seg_swap` needs values rising strictly).
+
+**What is proven, numerical, and empirical.**
+
+- Proven (real numbers and exact fractions): everything in the table above.
+- Numerical (Float, measured in `tests/TableFloat.lean`, not proven): on Table 17-11 the Float
+  reading differs from the exact one by at most about 6 × 10⁻¹² ft³/s-days at 3,001 levels; the
+  Float curve never falls at 100,001 levels; the round trip storage → stage returns the stage to
+  within 10⁻¹⁰ ft; NaN gives `notANumber`, +∞ gives `aboveTable`, and a NaN in either column of a
+  table is rejected. An infinite table entry is rejected by `FloatRun.validateF` (Step 9).
+- Empirical: whether straight lines between survey rows describe the real basin. Module 4's
+  end-area and frustum error bounds quantify this for regular shapes.
+
+Figure: [routing_table_lookup.png](figures/routing_table_lookup.png).
+
+## Step 6: the pond step solved for the water level (`Pond.lean`, Stage A)
+
+Eq. 17-3 with storage `S = V(h)` and outflow `O = Q(h)` read at the same water level:
+
+  `ψ(h₂) = (I₁ + I₂)/2 + φ(h₁)`, with `ψ(h) = V(h)/Δt + Q(h)/2` and `φ(h) = V(h)/Δt − Q(h)/2`.
+
+This is the handbook's equation unchanged; only the unknown is the level `h₂`. It connects the
+stage–storage curve (Module 4) and the rating (Module 5) to routing with no `S(O)` in between.
+That matters for a pond with a permanent pool below the lowest outlet: there `Q = 0` over a range
+of levels, storage is not a function of outflow, and the outflow form does not exist. In the
+level form the outflow is `Q(h) ≥ 0` by construction, so a negative outflow cannot appear;
+instead the step reports `belowBottom`, which is the same condition (`recession_below_iff`).
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `psi`, `phi`, `rhs` (defs) | `ψ(h)`, `φ(h)`, `r = (I₁ + I₂)/2 + φ(h₁)` | The level form of eq. 17-3 |
+| `psi_eq_phi_add` | `ψ = φ + Q` | |
+| `step_iff_continuity` | `ψ(h₂) = r ⇔` eq. 17-2 with `V(h₁), V(h₂), Q(h₁), Q(h₂)` | **The level step is the handbook's continuity equation** |
+| `IsRoutingH` (def), `IsRoutingH.mass_balance` | inflow volume − outflow volume = `V(h_N) − V(h_0)` | Step 1's exact mass balance applies to the level form |
+| `psi_strictMonoOn` | storage rises strictly, rating never falls ⇒ `ψ` rises strictly | One level per step |
+| `psi_continuousOn` | storage and rating continuous ⇒ `ψ` continuous | |
+| `storage_strictMono'` | area continuous and positive ⇒ `V` rises strictly at every level | Module 4 |
+| `riserPond_psi`, `riserBarrelPond_psi` | area curve + riser (with or without barrel): `ψ` strictly rising and continuous everywhere | **The Lean link from Modules 4 and 5 to Module 6** |
+| `riserPond_psi_bottom`, `psi_bottom` | `ψ(h₀) = 0` at the pond bottom | |
+| `tableDomain` (def), `tablePond_psi` | tables (storage strictly rising, discharge never falling): `ψ` strictly rising and continuous where both can be read | The same for NEH-style tables (Step 5) |
+| `rhs_nonneg` | inflows ≥ 0 and `Q(h₁)/2 ≤ V(h₁)/Δt` ⇒ `r ≥ 0` | Under the handbook's `Δt ≤ 2S/O`, a step never falls below the bottom |
+| `recession_below_iff` | no inflow: `r < ψ(h₀) ⇔ V(h₁)/Δt < Q(h₁)/2` | **The handbook's negative-outflow warning is the `belowBottom` case** |
+| `root_exists_iff` | a level in `[lo, hi]` solves the step `⇔ ψ(lo) ≤ r ≤ ψ(hi)` | **Exactly when a step has a solution**: both directions |
+| `root_existsUnique` | …and then exactly one | |
+| `StepError` (def) | `invalidInput`, `belowBottom r ψ(lo)`, `aboveTop r ψ(hi)` | Why a step cannot be solved |
+| `checkBracket` (def) | `ok` or the reason | **Never returns a number when there is no solution** |
+| `checkBracket_eq_ok_iff` | `ok ⇔ Δt > 0, lo < hi, ψ(lo) ≤ r ≤ ψ(hi)` | |
+| `existsUnique_of_checkBracket` | `ok ⇒` exactly one solving level | |
+| `no_root_of_belowBottom`, `no_root_of_aboveTop` | the error ⇒ no level in `[lo, hi]` solves the step | **The errors are sound** |
+| `checkBracket_eq_invalid_iff` | `invalidInput ⇔ Δt ≤ 0` or `lo ≥ hi` (real numbers) | |
+| `ex172V`, `ex172Q` (defs), `ex172_psi_ends` | Example 17-2 tables: `ψ(580) = 0`, `ψ(595) = 2,549.5` | Matches the last value of the handbook's working curve (2,549) |
+| `ex172_checkBracket` | the printed step at 4.5 days passes; both ends pass; `r = 2,600` is `aboveTop`; `r = −1` is `belowBottom`; `Δt = 0` and an empty bracket are invalid | Every outcome on the handbook's pond |
+
+**What is proven, numerical, and empirical.**
+
+- Proven (real numbers and exact fractions): everything in the table above.
+- Numerical (Float, measured in `tests/PondFloat.lean`, not proven): the same outcomes on
+  Example 17-2 in Float; a NaN `Δt` and a NaN inflow give `invalidInput` (the self-comparisons in
+  `checkBracket` catch them); an infinite right-hand side gives `aboveTop`; `ψ` rises at all
+  15,001 levels tested. When `r` is within a few units in the last place of `ψ(lo)` or `ψ(hi)`,
+  Float rounding can move it across the end; this is the Float question of gap 1.
+- Empirical: whether the top of the bracket (the last table row, or the top of the dam) is the
+  real top of the structure is a data question.
+
+Figure: [routing_pond_bracket.png](figures/routing_pond_bracket.png).
+
+## Step 7: bisection for one step (`Bisection.lean`, Stage A)
+
+Bisection solves `f(x) = r` for a function that never falls, starting from a bracket with
+`f(a) ≤ r ≤ f(b)` (which Step 6's check guarantees). Each pass halves the bracket and keeps the
+half that still brackets `r`. The number of passes `n` is part of the definition, so the loop
+always ends. It also stops early when `f(b) − f(a) ≤ ε` (a tolerance in flow units), or when the
+midpoint is not strictly inside the bracket, which happens on a computer once the bracket is one
+Float spacing wide (about 1.1 × 10⁻¹³ ft near 584 ft, after 47 passes on a 15-ft bracket).
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `bisect`, `mid` (defs) | `n` passes; keep `[m, b]` if `f(m) ≤ r`, else `[a, m]`; stop if `f(b) − f(a) ≤ ε` or the midpoint is not strictly inside | The solver for one step |
+| `mid_mem`, `mid_mem_Icc` | the midpoint lies inside the bracket | |
+| `bisect_invariant` | `a ≤ a′ ≤ b′ ≤ b` and `f(a′) ≤ r ≤ f(b′)` | **The answer is never lost**: the final bracket still contains it |
+| `bisect_width` | `f(b′) − f(a′) ≤ ε` or `b′ − a′ ≤ (b − a)/2ⁿ` | Each pass halves the bracket |
+| `root_mem_bisect` | `f` rising strictly, `f(x) = r` ⇒ `a′ ≤ x ≤ b′` | The exact level is in the final bracket |
+| `mid_bisect_error` | `|mid − x| ≤ (b′ − a′)/2` | **Level error** of the returned answer |
+| `resid_bisect` | `|f(mid) − r| ≤ f(b′) − f(a′)` | **Residual bound**: the solver can compute it and report it |
+| `resid_bisect_of_slope` | slope of `f` at most `K` ⇒ `|f(mid) − r| ≤ max(ε, K(b − a)/2ⁿ)` | With Step 5's `maxSlope` or Module 5's `riserQ_lipschitz`, a bound before running |
+| `width_le_of_pow` | `2ⁿ ≥ (b − a)/δ` ⇒ `(b − a)/2ⁿ ≤ δ` | **How many passes**: 34 for a 10-ft bracket and 10⁻⁹ ft |
+
+## Step 8: the routing solver (`Solver.lean`, Stage A)
+
+Each step checks the bracket (Step 6), runs `n` bisection passes, and reports the level, the
+final bracket and the residual bound `ρ = ψ(b′) − ψ(a′)`. The route runs the steps in order and
+stops at the first step that cannot be solved, returning the step number and the reason
+(`invalidInput`, `belowBottom`, `aboveTop`); it never returns a made-up number.
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `StepResult`, `solveStep`, `routeFrom`, `route`, `levels`, `resids` (defs) | | The executable solver |
+| `solveStep_ok` | result ⇒ level in the bracket, `|ψ(level) − r| ≤ ρ`, `ρ ≤ ε` or width `≤ (hi − lo)/2ⁿ` | What one solved step guarantees |
+| `solveStep_error` | an error is the bracket check's error | **Failures are sound** (Step 6's `no_root_of_…`) |
+| `solveStep_level_error` | `|level − exact| ≤ (b′ − a′)/2` | |
+| `routeFrom_ok`, `route_ok` | route succeeds ⇒ `N` results, every level in `[lo, hi]`, step `j` misses eq. 17-3 by at most `ρ_j` | What a whole route guarantees |
+| `step_mass_error` | `Δt (ψ(h₂) − r)` = that step's volume error | A residual is a volume error |
+| `approx_mass_balance` | `|inflow vol − outflow vol − ΔV| ≤ Δt Σ ρ_j` | **Approximate mass balance**: the solver's mass error is bounded by numbers it reports |
+| `abs_sub_le_of_sameSign`, `sameSign_of_monotone`, `psi_sub`, `phi_sub` | | Helpers |
+| `phi_sub_le` | storage and outflow never fall ⇒ `|φ(x) − φ(y)| ≤ |ψ(x) − ψ(y)|` | **The carried term never enlarges a difference** |
+| `Q_sub_le`, `V_sub_le`, `level_sub_le` | `|ΔQ| ≤ 2|Δψ|`, `|ΔV| ≤ Δt|Δψ|`, `|Δh| ≤ (Δt/A)|Δψ|` (surface area `≥ A`) | Outflow, storage and level errors from a `ψ` error |
+| `psi_diff_le` | two routings: `|Δψ_N| ≤ |Δψ_0| + Σ (|ΔI_j + ΔI_{j+1}|/2 + ρ_j + σ_j)` | **Errors do not grow faster than they are made**, for every `Δt > 0`; covers inflow errors too |
+| `route_error` | computed vs exact routing: `|Δψ_N| ≤ Σ ρ_j`, `|ΔQ_N| ≤ 2 Σ ρ_j` | **The solver's error against the exact answer**, from reported numbers |
+| `ex172In`, `ex172Run`, `ex172RunCheck` (defs), `ex172_run` | Ex. 17-2, 0–4.5 days, from the inflow alone (30 passes): every `ρ ≤ 0.001` ft³/s, every outflow within 1 ft³/s of the printed column | **The solver reproduces the handbook** (exact fractions, kernel-checked) |
+| `ex172_run_errors` | 20× inflow ⇒ `aboveTop` in step 2; 5-day step from 590 ft with no inflow ⇒ `belowBottom` in step 0; `Δt = 0` ⇒ `invalidInput` | Named failures with the step number |
+
+**What is proven, numerical, and empirical.**
+
+- Proven (real numbers and exact fractions): everything in the two tables above. The non-growth
+  result needs storage and outflow that never fall with level (true for Module 4's storage and
+  Module 5's riser, `riserPond_psi`, and for checked tables, `tablePond_psi`); it holds for every
+  `Δt > 0`, so errors are never amplified whatever the time step (accuracy still depends on
+  `Δt`; that is not proven here). The handbook's `Δt ≤ 2S/O` condition is about the bracket
+  bottom (Step 6).
+- Numerical (Float, measured in `tests/SolverFloat.lean`, not proven): on Ex. 17-2 to 4.5 days,
+  Float levels agree with the exact-fraction run to 1.1 × 10⁻¹³ ft and every Float residual bound
+  is below 1.9 × 10⁻¹¹ ft³/s; the Float loop stops by itself after 47 passes (200 passes give the
+  same result); a NaN inflow is reported as `invalidInput` and an infinite inflow as `aboveTop`, at
+  the step that first uses it. A five-acre riser pond with a 400 ft³/s triangular inflow routes
+  144 steps with outflow never negative, peak outflow 161.5 ft³/s, and a volume error of about
+  1.6 × 10⁻⁸ ft³ out of 4.3 million ft³, inside `Δt Σ ρ ≈ 4.6 × 10⁻⁷` ft³.
+- Empirical: none added here. The solver reproduces the equations; whether the equations
+  describe a real pond is Modules 4 and 5's question.
+
+Figure: [routing_bisection.png](figures/routing_bisection.png).
+
+## Step 9: what rounding can do (`FloatModel.lean`, `FloatRun.lean`, Stage A)
+
+Lean cannot prove anything about its `Float` type, so a real-number proof is never a proof about
+the Float run. This step does the next best thing. It proves bounds for real numbers that obey
+the **standard rounding model** of numerical analysis (Higham 2002, §2.2): every `+ − × ÷`
+returns the exact result times `(1 + δ)` with `|δ| ≤ u`, and `u = 2⁻⁵³` for IEEE-754 double
+precision. That the hardware obeys the model (no overflow, no subnormal numbers) is an
+assumption. The tests then check the bounds against actual Float runs, reading every Float's
+exact value from its bits.
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `Rounded` (def), `Rounded.abs_sub_le`, `Rounded.exact` | `x̃ = x(1 + δ)`, `|δ| ≤ u` | The rounding model |
+| `round_err`, `div_err` | rounding an inexact result: `|s − z| ≤ (1 + u) e + u|z|` | How errors pass through one operation |
+| `psi_eval_err`, `phi_eval_err` | `|ψ̃ − ψ| ≤ (1 + u)²(η_V/Δt + η_Q/2) + 3u(|V|/Δt + |Q|/2)` | Error in `ψ` and `φ` from errors in storage and outflow |
+| `rhs_eval_err` | error in the known side `r` | |
+| `mul_near_one`, `five_factor` | products of `(1 + δ)` factors stay within `6u` of 1 | Helpers |
+| `lerp_eval_err` | computed table reading within `8u(|y₀| + |y₁ − y₀|)` of the exact one | **Rounding error of a table lookup** |
+| `bisect_invariant` (Step 7) | holds for any ordered numbers and any arithmetic | **Rounding cannot make bisection lose the answer** |
+| `rounded_step_resid`, `rounded_step_resid'` | `|ψ(m) − r| ≤ ρ̃/(1 − u) + η + η_r` | **A rounded step is still certified**, by the number it reports plus evaluation error |
+| `rounded_step_level` | `|m − x| ≤ (b′ − a′) + (η + η_r)/s` when `ψ` rises at least `s` per foot | Level error of a rounded step |
+| `rounded_route_error` | `|ψ(h_N) − ψ(x_N)| ≤ Σ(ρ̃_j/(1 − u) + η + η_{r,j})`, outflow twice that | **Error of a whole rounded route** (Step 8's non-growth theorem) |
+| `FloatRun.toRat`, `unitRoundoff` (defs) | the exact fraction a Float stores; `u = 2⁻⁵³` | For tests: compare with exact answers for the same stored numbers |
+| `FloatRun.validateF` (def) | rejects the first NaN or infinite row, then `Table.validate` | Float table check |
+
+**What is proven, numerical, and empirical.**
+
+- Proven (real numbers under the rounding model): everything in the table above. Not proven:
+  that Lean's `Float` follows the model; that no intermediate value overflows or goes subnormal.
+- Numerical (measured in `tests/FloatModelCheck.lean`): on Example 17-2's tables as stored in
+  double precision, the Float `ψ` is within the proven bound at all 3,001 levels tested (largest
+  error 3.4 × 10⁻¹³ ft³/s, at most 0.15 of the bound; 102 levels exact). Over 9 routing steps,
+  the difference between the Float route and the exact route stays below 1.2 × 10⁻¹¹ ft³/s; the
+  proven bound grows from 1.9 × 10⁻¹¹ to 1.9 × 10⁻¹⁰ ft³/s. `toRat` decodes known values
+  exactly (0.1, 2⁸⁰, the smallest subnormal); `validateF` rejects NaN and ∞ rows by number.
+- Input error is separate: most decimal table entries cannot be stored exactly (581.2 ft is
+  stored as 581.2000000000000455 ft). The tests above compare with exact answers for the stored
+  numbers; Step 8's tests compare with the decimal table and found 1.1 × 10⁻¹³ ft.
+- Empirical: none.
+
+Figure: [routing_float_model.png](figures/routing_float_model.png).
+
+## Benchmark: NEH Examples 17-1 and 17-2 from the inflow alone (`Benchmark.lean`, Stage A)
+
+`Example.lean` checks each printed row from the printed row before it. This benchmark uses
+nothing printed except the inflow column and the reach or reservoir tables, and computes every
+outflow from the start, as design software would. The handbook rounds to whole ft³/s and carries
+the rounded values forward; these runs do not round.
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `oStep`, `oRun` (defs) | `O₂ = P⁻¹((I₁ + I₂)/2 + P(O₁) − O₁)` through checked table lookups | The handbook's outflow form, with the inverse read exactly from the swapped table |
+| `maxDev` (def) | largest `|computed − printed|` | |
+| `ex171Run` (def), `ex171_bench` | Ex. 17-1: all 19 outflows within 0.85 ft³/s of Table 17-7; peak 3,826.2 at 3.0 h (printed 3,827 at 3.0 h) | **Example 17-1 reproduced** |
+| `ex172P`, `ex172ORun` (defs), `ex172_bench_O` | Ex. 17-2, outflow form with both curve changes: all 35 outflows within 0.52 ft³/s of Table 17-12 | **Example 17-2 reproduced (handbook's method)** |
+| `ex172HRun` (def), `ex172_bench_H` | Ex. 17-2, level form (Step 8's bisection solver on Table 17-11's columns): all 35 outflows within 0.51 ft³/s; peak outflow 364.1–364.2 (printed 364); peak level 589.89–589.90 ft (printed 589.9); peak storage 647.9–648.0 ft³/s-days (printed 646.4) | **Example 17-2 reproduced by the verified solver** |
+
+The one larger difference, peak storage 647.9 against the printed 646.4 ft³/s-days, is the
+handbook's rounding: it reads peak storage from the rounded peak outflow 364 ft³/s (589.875 ft,
+646.42 ft³/s-days; `neh_round_trip`). Between 588.5 and 590 ft the outflow rises only 8 ft³/s per
+foot while storage rises 77.5 ft³/s-days per foot, so dropping 0.16 ft³/s of outflow moves the
+level 0.02 ft and the storage 1.5 ft³/s-days.
+
+**What is proven, numerical, and empirical.**
+
+- Proven (exact fractions, kernel-checked): the three runs and the stated deviations. These are
+  checks of computations on fixed data, not theorems for all ponds; the general guarantees are
+  Steps 5 to 8.
+- Numerical (Float, `tests/BenchmarkFloat.lean`): the same code on Float agrees with the exact
+  runs to below 10⁻⁹ ft³/s (outflow form) and 10⁻⁶ ft (level form, where the exact run stops
+  after 30 passes), and meets the same tolerances against the printed tables.
+- Empirical: whether Table 17-11 describes the real reservoir is outside this check.
+
+Figure: [routing_benchmark_ex172.png](figures/routing_benchmark_ex172.png).
+
 ## Theorem network
 
 The network (Mermaid diagram and table) is in [network.md](network.md); one picture per step:
 `network_Continuity.png`, `network_LevelPool.png`, `network_Muskingum.png`,
-`network_Cunge.png`, `network_Example.png`.
+`network_Cunge.png`, `network_Example.png`, `network_Table.png`, `network_Pond.png`,
+`network_Bisection.png`, `network_Solver.png`, `network_FloatModel.png`, `network_FloatRun.png`, `network_Benchmark.png`.
