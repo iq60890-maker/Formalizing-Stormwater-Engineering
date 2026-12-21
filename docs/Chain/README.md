@@ -13,9 +13,10 @@ proved over the real numbers, and run over exact fractions against a published e
 |---|---|---|
 | `RunoffTable.lean` | 1 | Runoff in each time step from a cumulative rainfall table, by composite CN and by separate subareas; NEH 630 Example 16-1, Table 16-3 reproduced |
 | `Guard.lean` | 2 | The storm-depth guard `P ≤ 10/(1 + λ)`: `ok` guarantees the composite CN never gives more runoff than separate subareas at any time step, for any CN mix; `exceeds` means some CN mix reverses this |
+| `UnitHydro.lean` | 3 | The unit hydrograph at the routing time step, read from the NRCS dimensionless unit hydrograph (Table 16-2) by straight lines between its rows; NEH 630 Example 16-1, Table 16-4(a) reproduced |
 
 Source: USDA-NRCS, National Engineering Handbook Part 630, Chapter 16, Hydrographs (March 2007),
-Example 16-1 and Table 16-3; Chapter 10 for the runoff equation.
+Example 16-1, Tables 16-2, 16-3 and 16-4; Chapter 10 for the runoff equation.
 
 No machine learning is used anywhere: every result is a proof checked by Lean.
 
@@ -148,3 +149,77 @@ the CN mix should not matter; a mix-specific check is possible (Module 1's
 The guarantee is about runoff **volume** (cumulative depth), not peak flow. An order between two
 running totals does not carry over to the peaks after convolution with a unit hydrograph, which
 is why the chain routes both runoff columns and reports both peaks.
+
+## Step 3: the unit hydrograph at the routing time step (`UnitHydro.lean`)
+
+The NRCS unit hydrograph of a watershed is one dimensionless curve, stretched. NEH 630 Table 16-2
+gives the curve as 51 rows `(t/Tp, q/qp)` at `t/Tp = 0, 0.1, …, 5.0`; a watershed with time to peak
+`Tp = ΔD/2 + 0.6 Tc` and peak discharge `qp = 484 A Q / Tp` (Q = 1 in) has
+
+  `q(t) = qp · r(t/Tp)`,
+
+where `r` is read from the table by a straight line between the two rows around `t/Tp`. This is
+the table lookup of Stage A (`Routing.Table.lookup`), the one already used for the pond's
+stage–storage–discharge table. Software needs `q` at the routing time step `Δt`:
+`q(0), q(Δt), q(2Δt), …`. That list is what Step 4 will convolve with the step runoffs.
+
+Before Step 3 the chain could only use the unit hydrograph printed in the handbook. Now it computes
+one for any watershed from `A`, `Tc` and `ΔD`.
+
+| Theorem | Statement | Plain English |
+|---|---|---|
+| `tpOf` (def) | `Tp = ΔD/2 + 0.6 Tc` (NEH Eq. 16-5) | Time to peak from the unit duration and the time of concentration |
+| `qpOf` (def) | `qp = PRF · A · Q / Tp` (NEH Eq. 16-4) | Peak discharge; PRF = 484 for the standard curve |
+| `uhVal` (def) | `q(t) = qp · r(t/Tp)`, `r` read from the table; 0 after the table ends | **One ordinate of the unit hydrograph** |
+| `UHError`, `uhOrdinates` (defs) | the list `q(0), q(Δt), …, q((n−1)Δt)`, or a named refusal | Refuses `Tp ≤ 0`, `Δt ≤ 0`, a table of fewer than two rows, or a table that starts after `t = 0`, instead of returning numbers |
+| `tpOf_real`, `qpOf_real` | over ℝ they are Module 3's `timeToPeakTc` and `peak484` | The chain uses Module 3's formulas, not copies of them |
+| `lerp_mem_Icc` | a straight line between two rows stays between their values | Interpolation never invents a value outside its two rows |
+| `seg_mem_Icc` | every reading lies between any lower and upper bound of the table | Holds for any table, also one that rises and then falls like a hydrograph (Stage A's results needed a rising table) |
+| `uhVal_scale` | `q(t) = qp · q₁(t/Tp)` | **Every NRCS unit hydrograph is the same curve, stretched** by `Tp` in time and `qp` in discharge |
+| `uhVal_mul_qp` | ordinates are proportional to `qp` | Doubling the area (or the runoff depth) doubles every ordinate |
+| `uhVal_mem`, `uhVal_nonneg`, `uhVal_le_qp` | table ratios in `[0, 1]` ⇒ `0 ≤ q(t) ≤ qp` | **No negative ordinate, and none above the peak discharge** |
+| `uhVal_node` | at `t = (t/Tp)ᵢ · Tp`, `q = qp · (q/qp)ᵢ` | At the table's own times the ordinate is exactly Table 16-2 column 4 |
+| `uhVal_above` | past the last row, `q = 0` | The unit hydrograph ends |
+| `uhVal_eq_min` | for a table ending at 0, `q(t) = qp · r(min(t/Tp, end))` | Past its end the curve just stays at 0 |
+| `uhVal_lipschitz` | `|q(t) − q(t′)| ≤ K · qp/Tp · |t − t′|`, `K` = steepest segment | **The unit hydrograph changes by at most `K qp / Tp` per hour**: no jumps, and a reading time off by `δ` hours moves an ordinate by at most `K qp δ / Tp` |
+| `uhOrdinates_ok`, `uhOrdinates_eq` | success ⇔ good `Tp`, `Δt` and table; the result is `q(kΔt)` | What a successful run means, and that good input always runs |
+| `uhOrdinates_getD` | `n` ordinates, entry `k` is `q(kΔt)` | Bookkeeping for Step 4 |
+| `uhOrdinates_mem` | every computed ordinate lies in `[0, qp]` | The list handed to Step 4 has no negative and no oversized flows |
+| `seg_cast`, `lookup_cast`, `uhVal_cast` | reading the table commutes with fractions → real numbers | **Values computed in exact fractions are exactly the real-number values**, so the theorems over ℝ apply to them |
+| `nehDUH` (def) | Table 16-2 columns 1 and 3, built from Module 3's `duhRatios` | The NRCS table (one copy in the project) |
+| `neh_table` | 51 rows; times rise strictly from `(0,0)` to `(5,0)`; ratios in `[0,1]`; peak row `(1,1)`; steepest slope `1.9` | The table passes every condition the theorems above need. The steepest part is on the **rising** limb (0.47 → 0.66 from 0.5 to 0.6 Tp), not on the recession (steepest there 1.2, Module 3's `duhRatios_steepest`) |
+| `nehR_table`, `nehDUHR_eq` | the same over ℝ | |
+| `neh_peak` | `q(Tp) = qp` exactly | **The NRCS unit hydrograph peaks at `qp`, at `t = Tp`** |
+| `neh_bounds` | `0 ≤ q(t) ≤ qp` for all `t` | |
+| `neh_zero_after` | `t > 5 Tp` ⇒ `q(t) = 0` | **The unit hydrograph lasts exactly `5 Tp`** |
+| `neh_lipschitz` | `|q(t) − q(t′)| ≤ 1.9 · qp/Tp · |t − t′|` for `t, t′ ≥ 0` | **Sensitivity to the reading time**: e.g. for Ex 16-1 (`qp/Tp = 951` ft³/s per h) a 0.03-h shift moves an ordinate by at most 54 ft³/s |
+
+### Check: NEH 630 Example 16-1, Table 16-4(a)
+
+Example 16-1: 4.6 mi², `Tc = 2.3` h, `ΔD = 0.3` h. The handbook reads its unit hydrograph at
+0.3-h steps (Table 16-4(a), column 2; 27 ordinates, 0 to 7.8 h, summing to 9,914). The chain
+computes the same 27 ordinates from `A`, `Tc` and `ΔD` alone, in exact fractions.
+
+| Theorem | Result |
+|---|---|
+| `ex161_Tp_qp` | `Tp = 1.53` h; `qp = 222640/153 = 1,455.16` ft³/s (printed 1,455); equal to Module 3's values |
+| `ex161_run` | The run succeeds and gives the 27 ordinates `ex161UH` |
+| `ex161_close` | Every ordinate is within **4.9 ft³/s** of the printed one (0.34 % of the peak). The largest difference is at 0.9 h: 927.88 computed, 923 printed |
+| `ex161_round` | Rounded to whole ft³/s, **15 of 27** ordinates equal the printed ones (0 h, 3.0–3.3 h, 3.9–4.2 h, 4.8 h and every time from 5.4 h). Of the other 12, eight differ by 2 to 5 ft³/s, all between 0.3 and 2.7 h (rise, peak, start of the recession), and four by 1 ft³/s (2.1, 3.6, 4.5 and 5.1 h) |
+| `ex161_sum` | The ordinates add up to **9,907.8** (printed 9,914; 0.06 % less) |
+| `ex161_volume` | Volume `0.3 × Σ = 2,972.3` ft³/s·h against the exact one-inch volume `645.33 × 4.6 = 2,968.53`: **0.13 % high**. The printed ordinates are 0.19 % high (`9,914 × 0.3 = 2,974.2`). The excess comes from Table 16-2 itself, whose area is 1.33595 instead of 4/3 (Module 3, `prf_table`) |
+| `ex161_peak` | The largest computed ordinate is 1,452.31 ft³/s at 1.5 h, below `qp` = 1,455.16, which falls at 1.53 h, between two 0.3-h steps. The handbook prints 1,455 (that is, `qp`) at 1.5 h |
+| `ex161UHR_eq` | Each ordinate, as a real number, is `uhVal` of the real table with Module 3's `Tp` and `qp` (ready for Module 3's convolution in Step 4) |
+
+Why the differences. The chain draws straight lines between the rows of Table 16-2. The
+handbook's readings look like readings of a smooth curve through the same rows (this is an
+inference from the numbers; the example does not say how it read them). On the strongly curved
+part of the hydrograph a straight line cuts the corner, which is where the larger differences
+are. A smoother reading rule
+(for example the gamma equation, Module 3's `gammaDUH`) would need its own proofs; straight lines
+were chosen because Stage A already proved them, and the effect here is at most 0.34 % of the
+peak and 0.06 % of the volume.
+
+Limits stated honestly: this step builds the unit hydrograph for **one inch** of runoff; it is
+scaled by each time step's runoff in Step 4. It uses the standard curve (PRF 484); other peak
+rate factors need their own dimensionless table.
