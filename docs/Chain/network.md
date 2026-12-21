@@ -41,10 +41,10 @@ graph TD
     Chain_Guard("Guard"):::thm
     Chain_Guard_ok("ok"):::thm
     Chain_Guard_exceeds("exceeds"):::thm
+    Chain_instDecidableEqGuard["def instDecidableEqGuard"]:::def
+    Chain_instDecidableEqGuard_decEq["def decEq"]:::def
     Chain_instReprGuard["def instReprGuard"]:::def
     Chain_instReprGuard_repr["def repr"]:::def
-    Chain_instDecidableEqGuard_decEq["def decEq"]:::def
-    Chain_instDecidableEqGuard["def instDecidableEqGuard"]:::def
     Chain_Guard_isOk["def isOk"]:::def
     Chain_guard["def guard"]:::def
     Chain_RunoffReport("RunoffReport"):::thm
@@ -52,8 +52,8 @@ graph TD
     Chain_RunoffReport_guard["def guard"]:::def
     Chain_RunoffReport_composite["def composite"]:::def
     Chain_RunoffReport_subarea["def subarea"]:::def
-    Chain_instReprRunoffReport_repr["def repr"]:::def
     Chain_instReprRunoffReport["def instReprRunoffReport"]:::def
+    Chain_instReprRunoffReport_repr["def repr"]:::def
     Chain_runoffReport["def runoffReport"]:::def
     Chain_guard_values("guard_values"):::thm
     Chain_guard_isOk_iff("guard_isOk_iff"):::thm
@@ -91,9 +91,9 @@ graph TD
     Chain_Method("Method"):::thm
     Chain_Method_composite("composite"):::thm
     Chain_Method_subarea("subarea"):::thm
+    Chain_instDecidableEqMethod["def instDecidableEqMethod"]:::def
     Chain_instReprMethod["def instReprMethod"]:::def
     Chain_instReprMethod_repr["def repr"]:::def
-    Chain_instDecidableEqMethod["def instDecidableEqMethod"]:::def
     Chain_excessOf["def excessOf"]:::def
     Chain_Watershed("Watershed"):::thm
     Chain_Watershed_mk("mk"):::thm
@@ -113,8 +113,8 @@ graph TD
     Chain_ChainError_rain("rain"):::thm
     Chain_ChainError_uh("uh"):::thm
     Chain_ChainError_route("route"):::thm
-    Chain_instReprChainError_repr["def repr"]:::def
     Chain_instReprChainError["def instReprChainError"]:::def
+    Chain_instReprChainError_repr["def repr"]:::def
     Chain_ChainResult("ChainResult"):::thm
     Chain_ChainResult_mk("mk"):::thm
     Chain_ChainResult_guard["def guard"]:::def
@@ -184,8 +184,8 @@ graph TD
     Chain_RainError_empty("empty"):::thm
     Chain_RainError_negativeStart("negativeStart"):::thm
     Chain_RainError_decreasesAt("decreasesAt"):::thm
-    Chain_instDecidableEqRainError_decEq["def decEq"]:::def
     Chain_instDecidableEqRainError["def instDecidableEqRainError"]:::def
+    Chain_instDecidableEqRainError_decEq["def decEq"]:::def
     Chain_instReprRainError["def instReprRainError"]:::def
     Chain_instReprRainError_repr["def repr"]:::def
     Chain_checkRain["def checkRain"]:::def
@@ -237,9 +237,9 @@ graph TD
     Chain_UHError_nonPositiveStep("nonPositiveStep"):::thm
     Chain_UHError_tooFewRows("tooFewRows"):::thm
     Chain_UHError_startsAfterZero("startsAfterZero"):::thm
-    Chain_instReprUHError_repr["def repr"]:::def
-    Chain_instReprUHError["def instReprUHError"]:::def
     Chain_instDecidableEqUHError["def instDecidableEqUHError"]:::def
+    Chain_instReprUHError["def instReprUHError"]:::def
+    Chain_instReprUHError_repr["def repr"]:::def
     Chain_uhOrdinates["def uhOrdinates"]:::def
     Chain_lerp_mem_Icc("lerp_mem_Icc"):::thm
     Chain_seg_mem_Icc("seg_mem_Icc"):::thm
@@ -313,19 +313,19 @@ graph TD
   Chain_FloatRun_npowF --> Chain_FloatRun_instHPowFloatNat_stormwaterLean
   Chain_Guard --> Chain_Guard_ok
   Chain_Guard --> Chain_Guard_exceeds
-  Chain_instReprGuard_repr --> Chain_instReprGuard
   Chain_instDecidableEqGuard_decEq --> Chain_instDecidableEqGuard
+  Chain_instReprGuard_repr --> Chain_instReprGuard
   Chain_instReprGuard_repr --> Chain_Guard_isOk
   Chain_RunoffReport_mk --> Chain_RunoffReport
   Chain_RunoffReport --> Chain_RunoffReport_mk
   Chain_RunoffReport --> Chain_RunoffReport_guard
   Chain_RunoffReport --> Chain_RunoffReport_composite
   Chain_RunoffReport --> Chain_RunoffReport_subarea
+  Chain_instReprRunoffReport_repr --> Chain_instReprRunoffReport
   Chain_RunoffReport_composite --> Chain_instReprRunoffReport_repr
   Chain_RunoffReport_guard --> Chain_instReprRunoffReport_repr
   Chain_RunoffReport_subarea --> Chain_instReprRunoffReport_repr
   Chain_instReprGuard --> Chain_instReprRunoffReport_repr
-  Chain_instReprRunoffReport_repr --> Chain_instReprRunoffReport
   Chain_guard --> Chain_runoffReport
   Chain_incComposite --> Chain_runoffReport
   Chain_incSubarea --> Chain_runoffReport
@@ -416,9 +416,9 @@ graph TD
   Chain_ChainError --> Chain_ChainError_rain
   Chain_ChainError --> Chain_ChainError_uh
   Chain_ChainError --> Chain_ChainError_route
+  Chain_instReprChainError_repr --> Chain_instReprChainError
   Chain_instReprRainError --> Chain_instReprChainError_repr
   Chain_instReprUHError --> Chain_instReprChainError_repr
-  Chain_instReprChainError_repr --> Chain_instReprChainError
   Chain_ChainResult_mk --> Chain_ChainResult
   Chain_ChainResult --> Chain_ChainResult_mk
   Chain_ChainResult --> Chain_ChainResult_guard
@@ -741,10 +741,10 @@ One picture per step (Lean file): [FloatModel](network_FloatModel.png), [FloatRu
 | `Chain.Guard` | inductive | [StormwaterLean/Chain/Guard.lean:41](../../StormwaterLean/Chain/Guard.lean#L41) | `exceeds`, `ok` |
 | `Chain.Guard.ok` | constructor | [StormwaterLean/Chain/Guard.lean:44](../../StormwaterLean/Chain/Guard.lean#L44) | `Guard` |
 | `Chain.Guard.exceeds` | constructor | [StormwaterLean/Chain/Guard.lean:46](../../StormwaterLean/Chain/Guard.lean#L46) | `Guard` |
+| `Chain.instDecidableEqGuard` | def | [StormwaterLean/Chain/Guard.lean:48](../../StormwaterLean/Chain/Guard.lean#L48) | `Guard`, `decEq` |
+| `Chain.instDecidableEqGuard.decEq` | def | [StormwaterLean/Chain/Guard.lean:48](../../StormwaterLean/Chain/Guard.lean#L48) | `Guard`, `casesOn`, `exceeds`, `noConfusion`, `ok`, `noConfusion` |
 | `Chain.instReprGuard` | def | [StormwaterLean/Chain/Guard.lean:48](../../StormwaterLean/Chain/Guard.lean#L48) | `Guard`, `repr` |
 | `Chain.instReprGuard.repr` | def | [StormwaterLean/Chain/Guard.lean:48](../../StormwaterLean/Chain/Guard.lean#L48) | `Guard`, `casesOn`, `exceeds`, `ok` |
-| `Chain.instDecidableEqGuard.decEq` | def | [StormwaterLean/Chain/Guard.lean:48](../../StormwaterLean/Chain/Guard.lean#L48) | `Guard`, `casesOn`, `exceeds`, `noConfusion`, `ok`, `noConfusion` |
-| `Chain.instDecidableEqGuard` | def | [StormwaterLean/Chain/Guard.lean:48](../../StormwaterLean/Chain/Guard.lean#L48) | `Guard`, `decEq` |
 | `Chain.Guard.isOk` | def | [StormwaterLean/Chain/Guard.lean:50](../../StormwaterLean/Chain/Guard.lean#L50) | `Guard`, `casesOn`, `exceeds`, `ok`, `repr` |
 | `Chain.guard` | def | [StormwaterLean/Chain/Guard.lean:55](../../StormwaterLean/Chain/Guard.lean#L55) | `Guard`, `exceeds`, `ok` |
 | `Chain.RunoffReport` | inductive | [StormwaterLean/Chain/Guard.lean:63](../../StormwaterLean/Chain/Guard.lean#L63) | `mk` |
@@ -752,8 +752,8 @@ One picture per step (Lean file): [FloatModel](network_FloatModel.png), [FloatRu
 | `Chain.RunoffReport.guard` | def | [StormwaterLean/Chain/Guard.lean:67](../../StormwaterLean/Chain/Guard.lean#L67) | `Guard`, `RunoffReport` |
 | `Chain.RunoffReport.composite` | def | [StormwaterLean/Chain/Guard.lean:69](../../StormwaterLean/Chain/Guard.lean#L69) | `RunoffReport` |
 | `Chain.RunoffReport.subarea` | def | [StormwaterLean/Chain/Guard.lean:71](../../StormwaterLean/Chain/Guard.lean#L71) | `RunoffReport` |
-| `Chain.instReprRunoffReport.repr` | def | [StormwaterLean/Chain/Guard.lean:72](../../StormwaterLean/Chain/Guard.lean#L72) | `Guard`, `RunoffReport`, `composite`, `guard`, `subarea`, `instReprGuard` |
 | `Chain.instReprRunoffReport` | def | [StormwaterLean/Chain/Guard.lean:72](../../StormwaterLean/Chain/Guard.lean#L72) | `RunoffReport`, `repr` |
+| `Chain.instReprRunoffReport.repr` | def | [StormwaterLean/Chain/Guard.lean:72](../../StormwaterLean/Chain/Guard.lean#L72) | `Guard`, `RunoffReport`, `composite`, `guard`, `subarea`, `instReprGuard` |
 | `Chain.runoffReport` | def | [StormwaterLean/Chain/Guard.lean:74](../../StormwaterLean/Chain/Guard.lean#L74) | `RunoffReport`, `mk`, `guard`, `incComposite`, `incSubarea` |
 | `Chain.guard_values` | theorem | [StormwaterLean/Chain/Guard.lean:82](../../StormwaterLean/Chain/Guard.lean#L82) | `Guard`, `casesOn`, `exceeds`, `ok`, `guard` |
 | `Chain.guard_isOk_iff` | theorem | [StormwaterLean/Chain/Guard.lean:89](../../StormwaterLean/Chain/Guard.lean#L89) | `Guard`, `exceeds`, `isOk`, `ok`, `guard` |
@@ -789,9 +789,9 @@ One picture per step (Lean file): [FloatModel](network_FloatModel.png), [FloatRu
 | `Chain.Method` | inductive | [StormwaterLean/Chain/Route.lean:91](../../StormwaterLean/Chain/Route.lean#L91) | `composite`, `subarea` |
 | `Chain.Method.composite` | constructor | [StormwaterLean/Chain/Route.lean:93](../../StormwaterLean/Chain/Route.lean#L93) | `Method` |
 | `Chain.Method.subarea` | constructor | [StormwaterLean/Chain/Route.lean:95](../../StormwaterLean/Chain/Route.lean#L95) | `Method` |
+| `Chain.instDecidableEqMethod` | def | [StormwaterLean/Chain/Route.lean:97](../../StormwaterLean/Chain/Route.lean#L97) | `Method`, `casesOn`, `composite`, `subarea` |
 | `Chain.instReprMethod` | def | [StormwaterLean/Chain/Route.lean:97](../../StormwaterLean/Chain/Route.lean#L97) | `Method`, `repr` |
 | `Chain.instReprMethod.repr` | def | [StormwaterLean/Chain/Route.lean:97](../../StormwaterLean/Chain/Route.lean#L97) | `Method`, `casesOn`, `composite`, `subarea` |
-| `Chain.instDecidableEqMethod` | def | [StormwaterLean/Chain/Route.lean:97](../../StormwaterLean/Chain/Route.lean#L97) | `Method`, `casesOn`, `composite`, `subarea` |
 | `Chain.excessOf` | def | [StormwaterLean/Chain/Route.lean:99](../../StormwaterLean/Chain/Route.lean#L99) | `Method`, `casesOn`, `composite`, `subarea`, `incComposite`, `incSubarea`, `repr` |
 | `Chain.Watershed` | inductive | [StormwaterLean/Chain/Route.lean:107](../../StormwaterLean/Chain/Route.lean#L107) | `mk` |
 | `Chain.Watershed.mk` | constructor | [StormwaterLean/Chain/Route.lean:108](../../StormwaterLean/Chain/Route.lean#L108) | `Watershed` |
@@ -811,8 +811,8 @@ One picture per step (Lean file): [FloatModel](network_FloatModel.png), [FloatRu
 | `Chain.ChainError.rain` | constructor | [StormwaterLean/Chain/Route.lean:136](../../StormwaterLean/Chain/Route.lean#L136) | `ChainError`, `RainError` |
 | `Chain.ChainError.uh` | constructor | [StormwaterLean/Chain/Route.lean:138](../../StormwaterLean/Chain/Route.lean#L138) | `ChainError`, `UHError` |
 | `Chain.ChainError.route` | constructor | [StormwaterLean/Chain/Route.lean:140](../../StormwaterLean/Chain/Route.lean#L140) | `ChainError`, `StepError` |
-| `Chain.instReprChainError.repr` | def | [StormwaterLean/Chain/Route.lean:142](../../StormwaterLean/Chain/Route.lean#L142) | `ChainError`, `casesOn`, `rain`, `route`, `uh`, `RainError`, `UHError`, `instReprRainError`, `instReprUHError`, `StepError`, `instReprStepError` |
 | `Chain.instReprChainError` | def | [StormwaterLean/Chain/Route.lean:142](../../StormwaterLean/Chain/Route.lean#L142) | `ChainError`, `repr` |
+| `Chain.instReprChainError.repr` | def | [StormwaterLean/Chain/Route.lean:142](../../StormwaterLean/Chain/Route.lean#L142) | `ChainError`, `casesOn`, `rain`, `route`, `uh`, `RainError`, `UHError`, `instReprRainError`, `instReprUHError`, `StepError`, `instReprStepError` |
 | `Chain.ChainResult` | inductive | [StormwaterLean/Chain/Route.lean:144](../../StormwaterLean/Chain/Route.lean#L144) | `mk` |
 | `Chain.ChainResult.mk` | constructor | [StormwaterLean/Chain/Route.lean:145](../../StormwaterLean/Chain/Route.lean#L145) | `ChainResult`, `Guard`, `StepResult` |
 | `Chain.ChainResult.guard` | def | [StormwaterLean/Chain/Route.lean:147](../../StormwaterLean/Chain/Route.lean#L147) | `ChainResult`, `Guard` |
@@ -880,8 +880,8 @@ One picture per step (Lean file): [FloatModel](network_FloatModel.png), [FloatRu
 | `Chain.RainError.empty` | constructor | [StormwaterLean/Chain/RunoffTable.lean:102](../../StormwaterLean/Chain/RunoffTable.lean#L102) | `RainError` |
 | `Chain.RainError.negativeStart` | constructor | [StormwaterLean/Chain/RunoffTable.lean:104](../../StormwaterLean/Chain/RunoffTable.lean#L104) | `RainError` |
 | `Chain.RainError.decreasesAt` | constructor | [StormwaterLean/Chain/RunoffTable.lean:106](../../StormwaterLean/Chain/RunoffTable.lean#L106) | `RainError` |
-| `Chain.instDecidableEqRainError.decEq` | def | [StormwaterLean/Chain/RunoffTable.lean:108](../../StormwaterLean/Chain/RunoffTable.lean#L108) | `RainError`, `casesOn`, `decreasesAt`, `noConfusion`, `empty`, `negativeStart` |
 | `Chain.instDecidableEqRainError` | def | [StormwaterLean/Chain/RunoffTable.lean:108](../../StormwaterLean/Chain/RunoffTable.lean#L108) | `RainError`, `decEq` |
+| `Chain.instDecidableEqRainError.decEq` | def | [StormwaterLean/Chain/RunoffTable.lean:108](../../StormwaterLean/Chain/RunoffTable.lean#L108) | `RainError`, `casesOn`, `decreasesAt`, `noConfusion`, `empty`, `negativeStart` |
 | `Chain.instReprRainError` | def | [StormwaterLean/Chain/RunoffTable.lean:108](../../StormwaterLean/Chain/RunoffTable.lean#L108) | `RainError`, `repr` |
 | `Chain.instReprRainError.repr` | def | [StormwaterLean/Chain/RunoffTable.lean:108](../../StormwaterLean/Chain/RunoffTable.lean#L108) | `RainError`, `casesOn`, `decreasesAt`, `empty`, `negativeStart` |
 | `Chain.checkRain` | def | [StormwaterLean/Chain/RunoffTable.lean:110](../../StormwaterLean/Chain/RunoffTable.lean#L110) | `RainError`, `decreasesAt`, `empty`, `negativeStart`, `firstBreak` |
@@ -931,9 +931,9 @@ One picture per step (Lean file): [FloatModel](network_FloatModel.png), [FloatRu
 | `Chain.UHError.nonPositiveStep` | constructor | [StormwaterLean/Chain/UnitHydro.lean:77](../../StormwaterLean/Chain/UnitHydro.lean#L77) | `UHError` |
 | `Chain.UHError.tooFewRows` | constructor | [StormwaterLean/Chain/UnitHydro.lean:79](../../StormwaterLean/Chain/UnitHydro.lean#L79) | `UHError` |
 | `Chain.UHError.startsAfterZero` | constructor | [StormwaterLean/Chain/UnitHydro.lean:81](../../StormwaterLean/Chain/UnitHydro.lean#L81) | `UHError` |
-| `Chain.instReprUHError.repr` | def | [StormwaterLean/Chain/UnitHydro.lean:83](../../StormwaterLean/Chain/UnitHydro.lean#L83) | `UHError`, `casesOn`, `nonPositiveStep`, `nonPositiveTp`, `startsAfterZero`, `tooFewRows` |
-| `Chain.instReprUHError` | def | [StormwaterLean/Chain/UnitHydro.lean:83](../../StormwaterLean/Chain/UnitHydro.lean#L83) | `UHError`, `repr` |
 | `Chain.instDecidableEqUHError` | def | [StormwaterLean/Chain/UnitHydro.lean:83](../../StormwaterLean/Chain/UnitHydro.lean#L83) | `UHError`, `casesOn`, `nonPositiveStep`, `nonPositiveTp`, `startsAfterZero`, `tooFewRows` |
+| `Chain.instReprUHError` | def | [StormwaterLean/Chain/UnitHydro.lean:83](../../StormwaterLean/Chain/UnitHydro.lean#L83) | `UHError`, `repr` |
+| `Chain.instReprUHError.repr` | def | [StormwaterLean/Chain/UnitHydro.lean:83](../../StormwaterLean/Chain/UnitHydro.lean#L83) | `UHError`, `casesOn`, `nonPositiveStep`, `nonPositiveTp`, `startsAfterZero`, `tooFewRows` |
 | `Chain.uhOrdinates` | def | [StormwaterLean/Chain/UnitHydro.lean:85](../../StormwaterLean/Chain/UnitHydro.lean#L85) | `UHError`, `nonPositiveStep`, `nonPositiveTp`, `startsAfterZero`, `tooFewRows`, `uhVal` |
 | `Chain.lerp_mem_Icc` | theorem | [StormwaterLean/Chain/UnitHydro.lean:105](../../StormwaterLean/Chain/UnitHydro.lean#L105) | `lerp` |
 | `Chain.seg_mem_Icc` | theorem | [StormwaterLean/Chain/UnitHydro.lean:118](../../StormwaterLean/Chain/UnitHydro.lean#L118) | `lerp_mem_Icc`, `StrictX`, `lerp`, `seg`, `seg_cons_cons` |
